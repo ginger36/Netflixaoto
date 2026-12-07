@@ -1,0 +1,2038 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบจัดการ Netflix อัตโนมัติ | Netflix Store Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Prompt', sans-serif; background-color: #0b0f19; color: #f3f4f6; }
+    .glass { background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.08); }
+    .netflix-red { background-color: #e50914; }
+    .netflix-red:hover { background-color: #f40612; }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #374151; border-radius: 9999px; }
+    .tab-active { background: #e50914; color: #fff; box-shadow: 0 4px 14px rgba(229, 9, 20, 0.4); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Top Navigation -->
+  <header class="glass sticky top-0 z-40 border-b border-gray-800">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl netflix-red flex items-center justify-center font-bold text-xl text-white shadow-lg">N</div>
+        <div>
+          <h1 class="font-bold text-lg text-white leading-tight">NETFLIX AUTO MANAGER</h1>
+          <p class="text-xs text-gray-400" id="th-clock">กำลังโหลดเวลาประเทศไทย...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button onclick="switchMode('storefront')" id="btn-mode-store" class="px-4 py-2 rounded-xl text-sm font-medium transition tab-active">
+          🛒 หน้าร้าน / สั่งซื้ออัตโนมัติ
+        </button>
+        <button onclick="handleAdminNav()" id="btn-mode-admin" class="px-4 py-2 rounded-xl text-sm font-medium bg-gray-800 text-gray-300 hover:bg-gray-700 transition">
+          🔐 ระบบหลังบ้านแอดมิน
+        </button>
+        <button onclick="logoutAdmin()" id="btn-logout" class="hidden px-3 py-2 rounded-xl text-sm font-medium bg-red-950 text-red-300 border border-red-800 hover:bg-red-900 transition">
+          ออกจากระบบ
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Announcement Banner -->
+  <div id="announcement-bar" class="bg-gradient-to-r from-red-950 via-red-900 to-gray-900 border-b border-red-800/50 px-4 py-2 text-sm text-red-100 hidden">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="bg-red-600 text-white text-xs px-2 py-0.5 rounded-full font-semibold">ประกาศ</span>
+        <span id="announcement-text"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+
+    <!-- ==================== VIEW 1: CUSTOMER / AGENT STOREFRONT ==================== -->
+    <section id="view-storefront" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left: Order Selection & Auto Filter -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="glass rounded-2xl p-6 shadow-xl">
+            <h2 class="text-xl font-bold text-white mb-1 flex items-center gap-2">
+              <span>⚡ สั่งซื้อและรับฟอร์มอัตโนมัติ</span>
+            </h2>
+            <p class="text-sm text-gray-400 mb-5">เลือกอุปกรณ์และจำนวนวัน ระบบจะคัดกรองบัญชีแม่และโปรไฟล์ที่พร้อมใช้งานจริงให้ทันที</p>
+
+            <!-- Step 0: Buyer Type (Customer vs Agent) -->
+            <div class="mb-5">
+              <label class="block text-sm font-semibold text-gray-300 mb-2">ประเภทเรตราคา (ลูกค้าทั่วไป / ตัวแทนจำหน่าย)</label>
+              <div class="grid grid-cols-2 gap-3">
+                <button type="button" onclick="selectBuyerType('customer')" id="buyer-btn-customer" class="p-3 rounded-xl border-2 border-red-600 bg-red-600/15 text-left transition">
+                  <div class="text-sm font-bold text-white">🛍️ เรตราคาลูกค้าทั่วไป</div>
+                  <div class="text-xs text-gray-300 mt-0.5">เลือกวันแล้วกรอกราคาขายเอง</div>
+                </button>
+                <button type="button" onclick="selectBuyerType('agent')" id="buyer-btn-agent" class="p-3 rounded-xl border-2 border-gray-700 bg-gray-800/50 text-left hover:border-gray-500 transition">
+                  <div class="text-sm font-bold text-white">🤝 เรตราคาตัวแทน</div>
+                  <div class="text-xs text-gray-400 mt-0.5">คำนวณราคาส่งตัวแทนอัตโนมัติ</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Step 1: Device Type -->
+            <div class="mb-5">
+              <label class="block text-sm font-semibold text-gray-300 mb-2">1. เลือกประเภทอุปกรณ์</label>
+              <div class="grid grid-cols-2 gap-3">
+                <button type="button" onclick="selectStoreDevice('mobile')" id="dev-btn-mobile" class="p-4 rounded-xl border-2 border-red-600 bg-red-600/10 text-left transition">
+                  <div class="text-lg font-bold text-white">📱 มือถือ / iPad / คอม</div>
+                  <div class="text-xs text-gray-300 mt-1">สำหรับสมาร์ทโฟน แท็บเล็ต โน้ตบุ๊ก</div>
+                </button>
+                <button type="button" onclick="selectStoreDevice('tv')" id="dev-btn-tv" class="p-4 rounded-xl border-2 border-gray-700 bg-gray-800/50 text-left hover:border-gray-500 transition">
+                  <div class="text-lg font-bold text-white">📺 ทีวี / โปรเจคเตอร์</div>
+                  <div class="text-xs text-gray-400 mt-1">Smart TV / Android Box (จำกัด 1 จอ/บัญชี)</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Step 2: Duration & Price Rate -->
+            <div class="mb-5">
+              <label class="block text-sm font-semibold text-gray-300 mb-2">2. เลือกระยะเวลาที่ต้องการ</label>
+              <div id="store-rates-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5"></div>
+            </div>
+
+            <!-- Custom Price Input for Customer Rate -->
+            <div id="custom-price-box" class="mb-5 p-4 rounded-xl bg-amber-950/20 border border-amber-800/60">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <label for="order-custom-price" class="text-sm font-semibold text-amber-300">💵 กำหนดราคาขายลูกค้า (กรอกราคาเองได้ตามตกลง)</label>
+                <span class="text-xs text-gray-400">ปรับราคาได้อิสระ ระบบคำนวณกำไรให้อัตโนมัติ</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="number" id="order-custom-price" min="0" oninput="onCustomPriceInput()" placeholder="กรอกราคาขาย (บาท)" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-amber-700/70 text-amber-300 font-bold text-base focus:border-amber-400 focus:outline-none">
+                <span class="text-sm text-gray-300 font-semibold whitespace-nowrap">บาท</span>
+              </div>
+            </div>
+
+            <!-- Step 3: Filtered Available Accounts & Profiles -->
+            <div class="mb-5">
+              <div class="flex items-center justify-between mb-2">
+                <label class="block text-sm font-semibold text-gray-300">3. เลือกบัญชีและโปรไฟล์ที่ว่าง (กรองอายุคงเหลืออัตโนมัติ)</label>
+                <span id="available-count-badge" class="text-xs px-2.5 py-1 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800">พร้อมขาย 0 จอ</span>
+              </div>
+              <div id="store-available-list" class="space-y-2.5 max-h-72 overflow-y-auto scrollbar-thin pr-1"></div>
+            </div>
+
+            <!-- Step 4: Customer Info & Payment -->
+            <div class="border-t border-gray-800 pt-5 space-y-4">
+              <h3 class="text-sm font-semibold text-gray-300">4. ข้อมูลการสั่งซื้อและชำระเงิน</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs text-gray-400 mb-1">ชื่อลูกค้า / ชื่อตัวแทน *</label>
+                  <input type="text" id="order-customer-name" placeholder="ระบุชื่อลูกค้าหรือไลน์" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:border-red-500 focus:outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs text-gray-400 mb-1">ยอดเงินที่ลูกค้าโอนจริง (บาท) *</label>
+                  <input type="number" id="order-paid-amount" oninput="recalcOrderPayment()" placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:border-red-500 focus:outline-none">
+                </div>
+              </div>
+
+              <!-- Payment Difference Indicator -->
+              <div id="order-payment-summary" class="p-3.5 rounded-xl bg-gray-900/90 border border-gray-800 flex flex-wrap items-center justify-between gap-2 text-sm">
+                <div>ราคาสินค้า: <span id="sum-price" class="font-bold text-white">0</span> บาท</div>
+                <div>รับเงิน: <span id="sum-paid" class="font-bold text-emerald-400">0</span> บาท</div>
+                <div id="sum-diff-box" class="font-semibold text-gray-400">สถานะยอดเงิน: รอกรอกยอด</div>
+              </div>
+
+              <!-- Slip Upload with Compression -->
+              <div>
+                <label class="block text-xs text-gray-400 mb-1">แนบสลิปโอนเงิน (เลือกจากเครื่อง ระบบบีบอัดรูปอัตโนมัติ)</label>
+                <div class="flex items-center gap-3">
+                  <input type="file" id="order-slip-input" accept="image/*" onchange="handleImageUpload(event, 'order-slip-preview', 'orderSlipBase64')" class="text-xs text-gray-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-gray-800 file:text-white hover:file:bg-gray-700 cursor-pointer">
+                  <img id="order-slip-preview" src="" alt="ตัวอย่างสลิป" class="hidden h-14 w-14 object-cover rounded-lg border border-gray-700">
+                </div>
+              </div>
+
+              <button type="button" onclick="confirmStoreOrder()" class="w-full py-3.5 rounded-xl netflix-red text-white font-bold text-base shadow-lg transition flex items-center justify-center gap-2">
+                ✅ ยืนยันการขาย ล็อกโปรไฟล์ & สร้างฟอร์มส่งลูกค้า
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Live Auto-Filled Form Preview & Result -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="glass rounded-2xl p-6 shadow-xl sticky top-24">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-lg font-bold text-white">📋 ฟอร์มส่งลูกค้าอัตโนมัติ</h3>
+              <span id="form-status-badge" class="text-xs px-2.5 py-1 rounded-full bg-amber-950 text-amber-300 border border-amber-800">รอเลือกโปรไฟล์</span>
+            </div>
+            <p class="text-xs text-gray-400 mb-3">ระบบดึงอีเมล รหัสผ่าน ชื่อจอ PIN และวันหมดอายุให้ตรงกับบัญชีที่เลือกโดยอัตโนมัติ (ป้องกันข้อมูลผิดบัญชี 100%)</p>
+
+            <textarea id="generated-customer-form" rows="15" readonly class="w-full p-4 rounded-xl bg-gray-950 border border-gray-800 text-gray-200 text-sm font-mono leading-relaxed focus:outline-none">กรุณาเลือกประเภทอุปกรณ์ ระยะเวลา และโปรไฟล์ที่ว่างทางด้านซ้าย เพื่อแสดงข้อมูลฟอร์มอัตโนมัติ...</textarea>
+
+            <div class="mt-4 flex gap-3">
+              <button type="button" onclick="copyCustomerForm()" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition shadow">
+                📋 คัดลอกฟอร์มส่งลูกค้า
+              </button>
+              <button type="button" onclick="resetStoreSelection()" class="px-4 py-3 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-medium transition">
+                ล้างค่า
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: ADMIN LOGIN ==================== -->
+    <section id="view-admin-login" class="hidden max-w-md mx-auto my-12">
+      <div class="glass rounded-2xl p-8 shadow-2xl border border-gray-800">
+        <div class="w-14 h-14 rounded-2xl netflix-red flex items-center justify-center font-bold text-2xl text-white mx-auto mb-4 shadow-lg">🔐</div>
+        <h2 class="text-2xl font-bold text-center text-white mb-1">เข้าสู่ระบบแอดมิน</h2>
+        <p class="text-xs text-center text-gray-400 mb-6">เข้าถึงระบบจัดการบัญชีแม่ ต้นทุน กำไร และฐานข้อมูลร้าน</p>
+        
+        <form onsubmit="submitAdminLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">ชื่อผู้ใช้ (Username)</label>
+            <input type="text" id="admin-user" value="admin" required class="w-full px-4 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:border-red-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">รหัสผ่าน (Password)</label>
+            <input type="password" id="admin-pass" value="1234" required class="w-full px-4 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:border-red-500 focus:outline-none">
+          </div>
+          <p class="text-xs text-gray-500">ค่าเริ่มต้นสำหรับทดสอบ: <span class="text-gray-300">admin</span> / <span class="text-gray-300">1234</span></p>
+          <button type="submit" class="w-full py-3 rounded-xl netflix-red text-white font-bold text-sm shadow-lg transition">
+            เข้าสู่ระบบหลังบ้าน
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: ADMIN DASHBOARD & BACKEND ==================== -->
+    <section id="view-admin-panel" class="hidden space-y-6">
+      
+      <!-- Admin Sub-Navigation -->
+      <div class="glass rounded-2xl p-2 flex flex-wrap gap-1.5">
+        <button onclick="switchAdminTab('dashboard')" id="atab-dashboard" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-medium tab-active">📊 ภาพรวม & กำไร</button>
+        <button onclick="switchAdminTab('accounts')" id="atab-accounts" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-800">🔑 บัญชีแม่ & โปรไฟล์</button>
+        <button onclick="switchAdminTab('sales')" id="atab-sales" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-800">💰 รายการขาย & รายรับ</button>
+        <button onclick="switchAdminTab('costs')" id="atab-costs" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-800">📉 ต้นทุน & จุดคุ้มทุน</button>
+        <button onclick="switchAdminTab('rates')" id="atab-rates" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-800">🏷️ เรตราคาลูกค้า & ตัวแทน</button>
+        <button onclick="switchAdminTab('templates')" id="atab-templates" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-800">📝 จัดการฟอร์ม & ประกาศ</button>
+        <button onclick="switchAdminTab('logs')" id="atab-logs" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-800">📜 ประวัติระบบ & สำรองข้อมูล</button>
+      </div>
+
+      <!-- TAB 1: DASHBOARD -->
+      <div id="panel-dashboard" class="admin-panel space-y-6">
+        <!-- Alert Expiring Soon -->
+        <div id="expiring-alert-box" class="hidden p-4 rounded-2xl bg-amber-950/60 border border-amber-700/70 text-amber-200 text-sm">
+          <div class="font-bold mb-1">⚠️ แจ้งเตือนบัญชีแม่ / โปรไฟล์ใกล้หมดอายุ (ภายใน 3 วัน)</div>
+          <ul id="expiring-alert-list" class="list-disc list-inside text-xs space-y-1"></ul>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-4" id="dashboard-kpi-grid"></div>
+
+        <!-- Chart & Recent Sales -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 glass rounded-2xl p-5">
+            <h3 class="font-bold text-white mb-4">📈 กราฟเปรียบเทียบรายรับ ต้นทุน และกำไรสุทธิ</h3>
+            <div class="h-64">
+              <canvas id="financeChart"></canvas>
+            </div>
+          </div>
+          <div class="lg:col-span-5 glass rounded-2xl p-5 flex flex-col">
+            <h3 class="font-bold text-white mb-3">🧾 รายการขายล่าสุด</h3>
+            <div id="dashboard-recent-sales" class="space-y-2.5 overflow-y-auto max-h-64 scrollbar-thin flex-1"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: MASTER ACCOUNTS & PROFILES -->
+      <div id="panel-accounts" class="admin-panel hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-bold text-white">🔑 จัดการบัญชีแม่และโปรไฟล์ (สูงสุด 5 จอ/บัญชี)</h2>
+            <p class="text-xs text-gray-400">เพิ่มบัญชีแม่ กำหนดโปรไฟล์ทีวีได้สูงสุด 1 จอต่อบัญชี และจัดการวันหมดอายุแยกอิสระ</p>
+          </div>
+          <button onclick="openMasterAccountModal()" class="px-4 py-2.5 rounded-xl netflix-red text-white font-semibold text-sm shadow">
+            + เพิ่มบัญชีแม่ใหม่
+          </button>
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <div class="glass rounded-2xl p-4 flex flex-wrap gap-3">
+          <input type="text" id="acc-search" oninput="renderAccountsTab()" placeholder="ค้นหาอีเมล, หมายเหตุ, ชื่อลูกค้า..." class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-gray-900 border border-gray-700 text-sm text-white">
+          <select id="acc-filter-status" onchange="renderAccountsTab()" class="px-3.5 py-2 rounded-xl bg-gray-900 border border-gray-700 text-sm text-white">
+            <option value="all">ทุกสถานะบัญชี</option>
+            <option value="active">พร้อมใช้งาน (Active)</option>
+            <option value="suspended">ระงับชั่วคราว (Suspended)</option>
+            <option value="expired">หมดอายุ (Expired)</option>
+          </select>
+        </div>
+
+        <!-- Accounts List -->
+        <div id="admin-accounts-container" class="space-y-4"></div>
+      </div>
+
+      <!-- TAB 3: SALES & REVENUE -->
+      <div id="panel-sales" class="admin-panel hidden space-y-6">
+        <div class="glass rounded-2xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 class="text-lg font-bold text-white">💰 ประวัติการขายและบัญชีรายรับทั้งหมด</h2>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" id="sales-search" oninput="renderSalesTab()" placeholder="ค้นหาลูกค้า, อีเมล, จอ..." class="px-3 py-2 rounded-xl bg-gray-900 border border-gray-700 text-xs text-white">
+              <input type="date" id="sales-filter-date" onchange="renderSalesTab()" class="px-3 py-2 rounded-xl bg-gray-900 border border-gray-700 text-xs text-white">
+              <button onclick="clearAllSalesHistory()" class="px-3 py-2 rounded-xl bg-red-950 hover:bg-red-900 text-red-300 border border-red-800 text-xs font-semibold">🗑️ ล้างประวัติขายทั้งหมด</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-gray-900/90 text-gray-400 text-xs uppercase">
+                <tr>
+                  <th class="p-3 rounded-tl-xl">วันที่/เวลา</th>
+                  <th class="p-3">ลูกค้า</th>
+                  <th class="p-3">บัญชี / โปรไฟล์</th>
+                  <th class="p-3">อุปกรณ์ / วัน</th>
+                  <th class="p-3">ราคาขาย</th>
+                  <th class="p-3">รับจริง (ขาด/เกิน)</th>
+                  <th class="p-3">ต้นทุนเฉลี่ย</th>
+                  <th class="p-3">กำไรสุทธิ</th>
+                  <th class="p-3 rounded-tr-xl">สลิป / จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="sales-table-body" class="divide-y divide-gray-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: COSTS & ROI -->
+      <div id="panel-costs" class="admin-panel hidden space-y-6">
+        <div class="glass rounded-2xl p-5">
+          <h2 class="text-lg font-bold text-white mb-1">📉 วิเคราะห์ต้นทุนแยกตามบัญชีแม่ (ไม่นำบัญชีต่างราคามาเฉลี่ยปนกัน)</h2>
+          <p class="text-xs text-gray-400 mb-4">คำนวณต้นทุนจริงต่อบัญชี ต้นทุนต่อวัน ต้นทุนต่อโปรไฟล์ และสถานะการคืนทุนรายบัญชี</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-gray-900/90 text-gray-400 text-xs uppercase">
+                <tr>
+                  <th class="p-3">บัญชีแม่</th>
+                  <th class="p-3">วันซื้อ - หมดอายุ</th>
+                  <th class="p-3">ต้นทุนซื้อ + เพิ่มเติม</th>
+                  <th class="p-3">ต้นทุน/จอ</th>
+                  <th class="p-3">ต้นทุน/วัน</th>
+                  <th class="p-3">รายรับสะสม</th>
+                  <th class="p-3">กำไร/ขาดทุนสุทธิ</th>
+                  <th class="p-3">สถานะคืนทุน</th>
+                </tr>
+              </thead>
+              <tbody id="costs-table-body" class="divide-y divide-gray-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: PRICING RATES -->
+      <div id="panel-rates" class="admin-panel hidden space-y-6">
+        <div class="glass rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 pb-3">
+            <div>
+              <h3 class="text-base font-bold text-emerald-400">🛍️ 1. เรตราคาลูกค้าทั่วไป (ตัวเลือกจำนวนวันหน้าร้าน)</h3>
+              <p class="text-xs text-gray-400">เพิ่มหรือลบตัวเลือกจำนวนวันสำหรับลูกค้าทั่วไปได้ทันที (หน้าร้านลูกค้าจะกรอกราคาขายเอง)</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-gray-900/50 rounded-xl p-4 border border-gray-800">
+              <div class="flex items-center justify-between mb-3">
+                <h4 class="font-bold text-sm text-white">📱 ลูกค้า: มือถือ / iPad / แท็บเล็ต / คอม</h4>
+                <button onclick="addRateRow('customer_mobile')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">+ เพิ่มวัน</button>
+              </div>
+              <div id="rates-list-customer_mobile" class="space-y-2"></div>
+            </div>
+            <div class="bg-gray-900/50 rounded-xl p-4 border border-gray-800">
+              <div class="flex items-center justify-between mb-3">
+                <h4 class="font-bold text-sm text-white">📺 ลูกค้า: ทีวี / โปรเจคเตอร์ / อื่นๆ</h4>
+                <button onclick="addRateRow('customer_tv')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">+ เพิ่มวัน</button>
+              </div>
+              <div id="rates-list-customer_tv" class="space-y-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 pb-3">
+            <div>
+              <h3 class="text-base font-bold text-blue-400">🤝 2. เรตราคาตัวแทน (ราคาส่งตัวแทน)</h3>
+              <p class="text-xs text-gray-400">แก้ไขราคา เพิ่มหรือลบจำนวนวันสำหรับตัวแทนจำหน่าย</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-gray-900/50 rounded-xl p-4 border border-gray-800">
+              <div class="flex items-center justify-between mb-3">
+                <h4 class="font-bold text-sm text-white">📱 ตัวแทน: มือถือ / iPad / แท็บเล็ต / คอม</h4>
+                <button onclick="addRateRow('mobile')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">+ เพิ่มวัน</button>
+              </div>
+              <div id="rates-list-mobile" class="space-y-2"></div>
+            </div>
+            <div class="bg-gray-900/50 rounded-xl p-4 border border-gray-800">
+              <div class="flex items-center justify-between mb-3">
+                <h4 class="font-bold text-sm text-white">📺 ตัวแทน: ทีวี / โปรเจคเตอร์ / อื่นๆ</h4>
+                <button onclick="addRateRow('tv')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">+ เพิ่มวัน</button>
+              </div>
+              <div id="rates-list-tv" class="space-y-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end">
+          <button onclick="saveRatesConfig()" class="px-6 py-3 rounded-xl netflix-red text-white font-bold text-sm shadow-lg">💾 บันทึกการตั้งค่าเรตราคาทั้งหมด</button>
+        </div>
+      </div>
+
+      <!-- TAB 6: FORM TEMPLATES & ANNOUNCEMENTS -->
+      <div id="panel-templates" class="admin-panel hidden space-y-6">
+        <div class="glass rounded-2xl p-5 space-y-4">
+          <h3 class="font-bold text-white">📢 จัดการประกาศหน้าร้าน</h3>
+          <div class="flex flex-wrap gap-3">
+            <input type="text" id="admin-announcement-input" placeholder="พิมพ์ข้อความประกาศหน้าร้าน (เว้นว่างหากต้องการปิดประกาศ)" class="flex-1 px-4 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-sm text-white">
+            <button onclick="saveAnnouncement()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold">บันทึกประกาศ</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="glass rounded-2xl p-5 space-y-3">
+            <h3 class="font-bold text-white">📱 รูปแบบฟอร์มมือถือ / iPad / คอม</h3>
+            <p class="text-xs text-gray-400">ตัวแปรที่ใช้ได้: <code class="text-amber-400">{EMAIL}</code>, <code class="text-amber-400">{PASSWORD}</code>, <code class="text-amber-400">{PROFILE}</code>, <code class="text-amber-400">{PIN}</code>, <code class="text-amber-400">{EXPIRE}</code>, <code class="text-amber-400">{DAYS}</code>, <code class="text-amber-400">{DEVICE}</code></p>
+            <textarea id="tpl-mobile" rows="12" class="w-full p-3.5 rounded-xl bg-gray-950 border border-gray-800 text-sm text-gray-200 font-mono"></textarea>
+          </div>
+          <div class="glass rounded-2xl p-5 space-y-3">
+            <h3 class="font-bold text-white">📺 รูปแบบฟอร์มทีวี / โปรเจคเตอร์</h3>
+            <p class="text-xs text-gray-400">ตัวแปรที่ใช้ได้: <code class="text-amber-400">{EMAIL}</code>, <code class="text-amber-400">{PASSWORD}</code>, <code class="text-amber-400">{PROFILE}</code>, <code class="text-amber-400">{PIN}</code>, <code class="text-amber-400">{EXPIRE}</code>, <code class="text-amber-400">{DAYS}</code>, <code class="text-amber-400">{DEVICE}</code></p>
+            <textarea id="tpl-tv" rows="12" class="w-full p-3.5 rounded-xl bg-gray-950 border border-gray-800 text-sm text-gray-200 font-mono"></textarea>
+          </div>
+        </div>
+
+        <div class="flex justify-end">
+          <button onclick="saveTemplates()" class="px-6 py-3 rounded-xl netflix-red text-white font-bold text-sm shadow-lg">💾 บันทึกรูปแบบฟอร์มทั้งหมด</button>
+        </div>
+      </div>
+
+      <!-- TAB 7: LOGS & BACKUP -->
+      <div id="panel-logs" class="admin-panel hidden space-y-6">
+        <div class="glass rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 class="font-bold text-white">🛡️ ระบบสำรองและกู้คืนข้อมูลฐานข้อมูล (JSON)</h3>
+            <p class="text-xs text-gray-400">ส่งออกไฟล์ฐานข้อมูลทั้งหมดเก็บไว้ หรือกู้คืนข้อมูลกลับเข้าระบบ</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportDatabaseJSON()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">⬇️ สำรองข้อมูล (Export JSON)</button>
+            <label class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer">
+              ⬆️ กู้คืนข้อมูล (Import JSON)
+              <input type="file" accept=".json" onchange="importDatabaseJSON(event)" class="hidden">
+            </label>
+            <button onclick="clearSystemLogs()" class="px-4 py-2.5 rounded-xl bg-amber-950 hover:bg-amber-900 text-amber-300 border border-amber-800 text-xs font-semibold">🧹 ล้างประวัติระบบ (Logs)</button>
+            <button onclick="resetDemoDatabase()" class="px-4 py-2.5 rounded-xl bg-red-900 hover:bg-red-800 text-red-200 text-xs font-semibold">🔄 รีเซ็ตเป็นข้อมูลตัวอย่างเริ่มต้น</button>
+          </div>
+        </div>
+
+        <div class="glass rounded-2xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h3 class="font-bold text-white">📜 ประวัติการทำงานและธุรกรรมระบบ (Audit Logs)</h3>
+            <input type="text" id="log-search" oninput="renderLogsTab()" placeholder="ค้นหาประวัติ..." class="px-3 py-2 rounded-xl bg-gray-900 border border-gray-700 text-xs text-white">
+          </div>
+          <div id="system-logs-list" class="space-y-2 max-h-96 overflow-y-auto scrollbar-thin"></div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: ADD / EDIT MASTER ACCOUNT ==================== -->
+  <div id="modal-master-account" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto scrollbar-thin border border-gray-700">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-acc-title" class="text-lg font-bold text-white">เพิ่มบัญชีแม่ใหม่</h3>
+        <button onclick="closeMasterAccountModal()" class="text-gray-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <form onsubmit="saveMasterAccount(event)" class="space-y-4">
+        <input type="hidden" id="edit-acc-id">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">อีเมลบัญชีแม่ *</label>
+            <input type="email" id="acc-email" required class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm">
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">รหัสผ่านบัญชีแม่ *</label>
+            <input type="text" id="acc-password" required class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm">
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">ราคาซื้อบัญชีแม่ (บาท) *</label>
+            <input type="number" id="acc-buy-price" required min="0" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm">
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">ค่าใช้จ่ายเพิ่มเติม (บาท)</label>
+            <input type="number" id="acc-extra-cost" value="0" min="0" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm">
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">วันที่ซื้อบัญชี *</label>
+            <input type="date" id="acc-buy-date" required class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm">
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">วันหมดอายุบัญชีแม่ *</label>
+            <input type="date" id="acc-expire-date" required class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm">
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">สถานะบัญชีแม่</label>
+            <select id="acc-status" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm">
+              <option value="active">พร้อมใช้งาน (Active)</option>
+              <option value="suspended">ระงับชั่วคราว (Suspended)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">หมายเหตุ</label>
+            <input type="text" id="acc-note" placeholder="เช่น บัญชีไทย 4K ต่ออายุอัตโนมัติ" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm">
+          </div>
+        </div>
+
+        <!-- Default 5 Profiles Setup for New Account -->
+        <div id="new-acc-profiles-setup" class="border-t border-gray-800 pt-4">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-semibold text-gray-300">ตั้งค่า 5 โปรไฟล์เริ่มต้น (กำหนดทีวีได้สูงสุด 1 จอ)</label>
+          </div>
+          <div id="new-acc-profiles-list" class="space-y-2"></div>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" onclick="closeMasterAccountModal()" class="px-4 py-2.5 rounded-xl bg-gray-800 text-gray-300 text-sm">ยกเลิก</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl netflix-red text-white font-bold text-sm">บันทึกข้อมูลบัญชีแม่</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDIT PROFILE ==================== -->
+  <div id="modal-edit-profile" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-md w-full p-6 border border-gray-700">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-white">✏️ แก้ไขข้อมูลโปรไฟล์ / ต่อวันใช้งาน</h3>
+        <button onclick="closeProfileModal()" class="text-gray-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <form onsubmit="saveProfileEdit(event)" class="space-y-4">
+        <input type="hidden" id="edit-prof-acc-id">
+        <input type="hidden" id="edit-prof-id">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">ชื่อจอ (Profile Name)</label>
+          <input type="text" id="prof-name" required class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">รหัส PIN (4 หลัก)</label>
+            <input type="text" id="prof-pin" maxlength="4" required class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm">
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">ประเภทอุปกรณ์</label>
+            <select id="prof-device" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm">
+              <option value="mobile">มือถือ / iPad / คอม</option>
+              <option value="tv">ทีวี / โปรเจคเตอร์ (สูงสุด 1/บัญชี)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">สถานะโปรไฟล์</label>
+          <select id="prof-status" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm">
+            <option value="available">ว่าง (พร้อมขาย)</option>
+            <option value="sold">กำลังใช้งาน (ถูกขายแล้ว)</option>
+            <option value="expired">หมดอายุ</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">วันหมดอายุโปรไฟล์</label>
+            <input type="date" id="prof-expire-date" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm">
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">เพิ่มวันใช้งานด่วน (+วัน)</label>
+            <input type="number" id="prof-add-days" value="0" min="0" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">ชื่อผู้ใช้งานปัจจุบัน</label>
+          <input type="text" id="prof-customer" placeholder="เว้นว่างหากไม่มีผู้เช่า" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm">
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" onclick="closeProfileModal()" class="px-4 py-2 rounded-xl bg-gray-800 text-gray-300 text-sm">ยกเลิก</button>
+          <button type="submit" class="px-5 py-2 rounded-xl netflix-red text-white font-bold text-sm">บันทึกโปรไฟล์</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: IMAGE PREVIEW ==================== -->
+  <div id="modal-image-viewer" onclick="this.classList.add('hidden')" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4">
+    <img id="viewer-img" src="" alt="สลิปโอนเงิน" class="max-h-[85vh] max-w-full rounded-2xl shadow-2xl border border-gray-700">
+  </div>
+
+  <script>
+    // ==================== THAILAND TIMEZONE & DATE UTILITIES ====================
+    function getThailandNow() {
+      const now = new Date();
+      const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+      return new Date(utc + (3600000 * 7));
+    }
+
+    function formatDateTH(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDisplayDateTH(dateStr) {
+      if (!dateStr) return '-';
+      const [y, m, d] = dateStr.split('-');
+      const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      return `${parseInt(d)} ${months[parseInt(m) - 1]} ${parseInt(y) + 543}`;
+    }
+
+    function addDaysToDateStr(baseDateStr, days) {
+      const [y, m, d] = baseDateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + Number(days));
+      return formatDateTH(dt);
+    }
+
+    function getRemainingDays(expireDateStr) {
+      if (!expireDateStr) return 0;
+      const todayStr = formatDateTH(getThailandNow());
+      const [y1, m1, d1] = todayStr.split('-').map(Number);
+      const [y2, m2, d2] = expireDateStr.split('-').map(Number);
+      const t1 = new Date(y1, m1 - 1, d1).getTime();
+      const t2 = new Date(y2, m2 - 1, d2).getTime();
+      return Math.floor((t2 - t1) / (1000 * 60 * 60 * 24));
+    }
+
+    function updateClockTH() {
+      const th = getThailandNow();
+      const str = th.toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'medium' });
+      document.getElementById('th-clock').textContent = `เวลาประเทศไทย: ${str} น.`;
+    }
+    setInterval(updateClockTH, 1000);
+
+    // ==================== DATABASE ENGINE (LOCALSTORAGE PERSISTENT) ====================
+    const DB_KEY = 'NETFLIX_STORE_AUTO_DB_V1';
+
+    function createInitialDemoDB() {
+      const today = formatDateTH(getThailandNow());
+      const in32Days = addDaysToDateStr(today, 32);
+      const in15Days = addDaysToDateStr(today, 15);
+      const in5Days = addDaysToDateStr(today, 5);
+      const yesterday = addDaysToDateStr(today, -1);
+
+      return {
+        accounts: [
+          {
+            id: 'ACC-1001',
+            email: 'vip4k.store01@netflixth.com',
+            password: 'Nf4K#8821Store',
+            buyPrice: 380,
+            extraCost: 0,
+            buyDate: today,
+            expireDate: in32Days,
+            status: 'active',
+            note: 'บัญชีหลัก 4K Ultra HD ต่ออายุรายเดือน',
+            profiles: [
+              { id: 'P-101', name: 'จอ 1 - TV', pin: '1111', device: 'tv', status: 'available', startDate: '', expireDate: '', soldDays: 0, customer: '' },
+              { id: 'P-102', name: 'จอ 2 - Mobile', pin: '2222', device: 'mobile', status: 'available', startDate: '', expireDate: '', soldDays: 0, customer: '' },
+              { id: 'P-103', name: 'จอ 3 - Mobile', pin: '3333', device: 'mobile', status: 'available', startDate: '', expireDate: '', soldDays: 0, customer: '' },
+              { id: 'P-104', name: 'จอ 4 - iPad', pin: '4444', device: 'mobile', status: 'sold', startDate: today, expireDate: addDaysToDateStr(today, 7), soldDays: 7, customer: 'คุณมินตรา' },
+              { id: 'P-105', name: 'จอ 5 - PC', pin: '5555', device: 'mobile', status: 'available', startDate: '', expireDate: '', soldDays: 0, customer: '' }
+            ]
+          },
+          {
+            id: 'ACC-1002',
+            email: 'premium.plus02@netflixth.com',
+            password: 'NfPlus@9940',
+            buyPrice: 360,
+            extraCost: 20,
+            buyDate: addDaysToDateStr(today, -15),
+            expireDate: in15Days,
+            status: 'active',
+            note: 'บัญชีรอบกลางเดือน (เหลือ 15 วัน)',
+            profiles: [
+              { id: 'P-201', name: 'จอ 1 - SmartTV', pin: '1010', device: 'tv', status: 'available', startDate: '', expireDate: '', soldDays: 0, customer: '' },
+              { id: 'P-202', name: 'จอ 2 - Phone', pin: '2020', device: 'mobile', status: 'available', startDate: '', expireDate: '', soldDays: 0, customer: '' },
+              { id: 'P-203', name: 'จอ 3 - Tablet', pin: '3030', device: 'mobile', status: 'sold', startDate: addDaysToDateStr(today, -5), expireDate: addDaysToDateStr(today, 5), soldDays: 10, customer: 'ตัวแทนคุณบอย' },
+              { id: 'P-204', name: 'จอ 4 - Mobile', pin: '4040', device: 'mobile', status: 'available', startDate: '', expireDate: '', soldDays: 0, customer: '' },
+              { id: 'P-205', name: 'จอ 5 - Mobile', pin: '5050', device: 'mobile', status: 'expired', startDate: addDaysToDateStr(today, -8), expireDate: yesterday, soldDays: 7, customer: 'คุณก้อง' }
+            ]
+          },
+          {
+            id: 'ACC-1003',
+            email: 'flash.sale03@netflixth.com',
+            password: 'NfFlash!5512',
+            buyPrice: 350,
+            extraCost: 0,
+            buyDate: addDaysToDateStr(today, -25),
+            expireDate: in5Days,
+            status: 'active',
+            note: 'บัญชีใกล้หมดอายุ เหลือ 5 วัน เหมาะกับเช่ารายวัน',
+            profiles: [
+              { id: 'P-301', name: 'จอ 1 - TV', pin: '7711', device: 'tv', status: 'available', startDate: '', expireDate: '', soldDays: 0, customer: '' },
+              { id: 'P-302', name: 'จอ 2 - Mobile', pin: '7722', device: 'mobile', status: 'available', startDate: '', expireDate: '', soldDays: 0, customer: '' },
+              { id: 'P-303', name: 'จอ 3 - Mobile', pin: '7733', device: 'mobile', status: 'available', startDate: '', expireDate: '', soldDays: 0, customer: '' },
+              { id: 'P-304', name: 'จอ 4 - Mobile', pin: '7744', device: 'mobile', status: 'available', startDate: '', expireDate: '', soldDays: 0, customer: '' },
+              { id: 'P-305', name: 'จอ 5 - Mobile', pin: '7755', device: 'mobile', status: 'available', startDate: '', expireDate: '', soldDays: 0, customer: '' }
+            ]
+          }
+        ],
+        rates: {
+          customer_mobile: [
+            { days: 1, price: 9 }, { days: 2, price: 15 }, { days: 3, price: 20 },
+            { days: 4, price: 25 }, { days: 5, price: 30 }, { days: 6, price: 35 },
+            { days: 7, price: 39 }, { days: 8, price: 44 }, { days: 9, price: 49 },
+            { days: 10, price: 55 }, { days: 30, price: 119 }
+          ],
+          customer_tv: [
+            { days: 1, price: 15 }, { days: 2, price: 22 }, { days: 3, price: 29 },
+            { days: 4, price: 35 }, { days: 5, price: 42 }, { days: 6, price: 48 },
+            { days: 7, price: 55 }, { days: 8, price: 62 }, { days: 9, price: 69 },
+            { days: 10, price: 75 }, { days: 30, price: 149 }
+          ],
+          mobile: [
+            { days: 1, price: 5 }, { days: 2, price: 8 }, { days: 3, price: 11 },
+            { days: 4, price: 14 }, { days: 5, price: 17 }, { days: 6, price: 20 },
+            { days: 7, price: 23 }, { days: 8, price: 26 }, { days: 9, price: 29 },
+            { days: 10, price: 32 }, { days: 30, price: 85 }
+          ],
+          tv: [
+            { days: 1, price: 10 }, { days: 2, price: 13 }, { days: 3, price: 17 },
+            { days: 4, price: 21 }, { days: 5, price: 25 }, { days: 6, price: 28 },
+            { days: 7, price: 32 }, { days: 8, price: 36 }, { days: 9, price: 40 },
+            { days: 10, price: 44 }, { days: 30, price: 105 }
+          ]
+        },
+        sales: [
+          {
+            id: 'SL-9001',
+            timestamp: `${today} 09:15:00`,
+            date: today,
+            customer: 'คุณมินตรา',
+            accountId: 'ACC-1001',
+            email: 'vip4k.store01@netflixth.com',
+            profileId: 'P-104',
+            profileName: 'จอ 4 - iPad',
+            device: 'mobile',
+            days: 7,
+            price: 23,
+            paid: 23,
+            costAllocated: 17.7,
+            profit: 5.3,
+            expireDate: addDaysToDateStr(today, 7),
+            slipImage: ''
+          },
+          {
+            id: 'SL-9002',
+            timestamp: `${addDaysToDateStr(today, -5)} 14:20:00`,
+            date: addDaysToDateStr(today, -5),
+            customer: 'ตัวแทนคุณบอย',
+            accountId: 'ACC-1002',
+            email: 'premium.plus02@netflixth.com',
+            profileId: 'P-203',
+            profileName: 'จอ 3 - Tablet',
+            device: 'mobile',
+            days: 10,
+            price: 32,
+            paid: 35,
+            costAllocated: 25.3,
+            profit: 6.7,
+            expireDate: addDaysToDateStr(today, 5),
+            slipImage: ''
+          }
+        ],
+        templates: {
+          mobile: `🎀🍀𓈒👀\n         netflix𓈒 {DAYS} days no tv\n    ꒰𓈒 เมลปิดจากระบบรับเคลม 𓈒꒱\n\nเมล  ╺ {EMAIL}\nรหัส ╺ {PASSWORD}\n\n           ชื่อจอ        ♡    {PROFILE}\n           รหัสพิน    ♡    {PIN}\n\n           ❨   exp 𓈒 {EXPIRE}  ♡   ❩\n\n✿  🐬 ֺ  1  คน  1  อุปกรณ์เท่านั้น\n      ห้ามมั่วจอคนอื่นน้า   𓈒   🌸♡\n      🌴  𓈒  ห้ามเข้าทีวีเด็ดขาดน้า\n\n✿  𓈒ห้ามเปลี่ยนรหัสผ่านทางร้าน\n       ชื่อจอ พิน ตั้งค่าทุกกรณี 𓈒🍮𓈒\n\n✿   แอคหาร 𝟱 คน 𓈒มีปัญหา  🐝 𓈒\n        เรื่องจอเต็ม 𓈒  รอ 𝟭-𝟮 ชั่วโมง\n\n✿   กรณีรหัสผ่านผิดแจ้งร้านทันที \n       งดพยายามเข้าหลายครั้งหรือ\n       กดย้ำๆ เมลล็อกไม่เคลม ݂ 🥕 יִ\n\n✿   🚘𓈒𑁊 เมลปิดจากระบบรับเคลม\n\n✿   ห้ามนำสินค้า 𓈒 ร้านไปขายต่อ יִ \n        หรือแชร์ให้บุคคลอื่นเด็ดขาด\n       ใช้งานส่วนตัวเท่านั้น   𓈒  🌷✿𓈒\n       ୨୧  พบเจอปรับ ╺  3000 บาท\n\nอ่านการใช้งานให้ครบถ้วน ֺ      🥣 𓈒   \n🗯️  หากทำผิดกฎปรับข้อละ 𝟱𝟬𝟬฿ יִ`,
+          tv: `🎀🍀𓈒👀\n         netflix𓈒 {DAYS} days on tv\n    ꒰𓈒 เมลปิดจากระบบรับเคลม 𓈒꒱\n\nเมล  ╺ {EMAIL}\nรหัส ╺ {PASSWORD}\n\n           ชื่อจอ        ♡    {PROFILE}\n            รหัสพิน    ♡    {PIN}\n\n           ❨   exp 𓈒 {EXPIRE}  ♡   ❩\n\n♡  จอส่วนตัว 𝟭 คน ต่อ 𝟭 จอน้าา\n      ꒰𓈒 ห้ามมั่วจอคนอื่น 𓈒꒱   🐬🗯️\n      🌴  𓈒  เข้าได้เฉพาะทีวีเท่านั้น\n\n♡  𓈒ห้ามเปลี่ยนรหัสผ่านทางร้าน\n       ชื่อจอ พิน ตั้งค่าทุกกรณี 𓈒🍮𓈒\n\n♡   แอคหาร 𝟱 คน 𓈒 มีปัญหา 🌸\n        เรื่องจอเต็ม รอ 𝟭-𝟮 ชั่วโมง\n\n♡   กรณีรหัสผ่านผิดแจ้งร้านทันที \n       งดพยายามเข้าหลายครั้งหรือ\n        กดย้ำๆ เมลล็อกไม่เคลม 𓈒  👀\n\n♡    ✂️ 𓈒เมลปิดจากระบบรับเคลม\n\n♡   ห้ามนำสินค้า 𓈒 ร้านไปขายต่อ יִ \n         หรือแชร์ให้บุคคลอื่นเด็ดขาด\n        ꒰𓈒  ใช้งานส่วนตัวเท่านั้น  🐹 𓈒꒱\n         ฝ่าฝืนร้าน 𓈒 ปรับ 𝟯,𝟬𝟬𝟬 บาท ֺ  \n\nอ่านการใช้งานให้ครบถ้วน ֺ      🏡 𓈒   \n🌷หากทำผิดกฎ 𓈒ปรับข้อละ 𝟱𝟬𝟬฿ יִ`
+        },
+        announcement: '🔥 ระบบอัตโนมัติพร้อมให้บริการ 24 ชม. เลือกอุปกรณ์และจำนวนวัน รับรหัสเข้าใช้งานทันที!',
+        logs: [
+          { time: `${today} 08:00:00`, type: 'SYSTEM', detail: 'เริ่มต้นฐานข้อมูลร้านค้า Netflix Auto Manager สำเร็จ' }
+        ]
+      };
+    }
+
+    let db = loadDB();
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(DB_KEY);
+        if (!raw) {
+          const initial = createInitialDemoDB();
+          localStorage.setItem(DB_KEY, JSON.stringify(initial));
+          return initial;
+        }
+        const parsed = JSON.parse(raw);
+        const defaults = createInitialDemoDB().rates;
+        if (!parsed.rates) parsed.rates = defaults;
+        if (!parsed.rates.customer_mobile) parsed.rates.customer_mobile = defaults.customer_mobile;
+        if (!parsed.rates.customer_tv) parsed.rates.customer_tv = defaults.customer_tv;
+        return parsed;
+      } catch (e) {
+        return createInitialDemoDB();
+      }
+    }
+
+    function saveDB() {
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+    }
+
+    function addLog(type, detail) {
+      const nowStr = getThailandNow().toLocaleString('sv-SE');
+      db.logs.unshift({ time: nowStr, type, detail });
+      if (db.logs.length > 300) db.logs.pop();
+      saveDB();
+    }
+
+    // ==================== AUTO EXPIRATION & PROFILE LOCK ENGINE ====================
+    function runExpirationLifecycle() {
+      let changed = false;
+
+      db.accounts.forEach(acc => {
+        const accRem = getRemainingDays(acc.expireDate);
+        if (accRem < 0 && acc.status !== 'expired') {
+          acc.status = 'expired';
+          changed = true;
+          addLog('EXPIRE', `บัญชีแม่ ${acc.email} หมดอายุแล้ว ระบบระงับการขายทุกโปรไฟล์`);
+        }
+
+        acc.profiles.forEach(prof => {
+          if (prof.status === 'sold' && prof.expireDate) {
+            const profRem = getRemainingDays(prof.expireDate);
+            if (profRem < 0) {
+              if (acc.status === 'active' && accRem >= 1) {
+                prof.status = 'available';
+                prof.startDate = '';
+                prof.expireDate = '';
+                prof.soldDays = 0;
+                prof.customer = '';
+                addLog('AUTO_RETURN', `โปรไฟล์ ${prof.name} (${acc.email}) ครบกำหนดเช่า ระบบคืนสถานะเป็น "ว่าง" อัตโนมัติ`);
+              } else {
+                prof.status = 'expired';
+                addLog('EXPIRE', `โปรไฟล์ ${prof.name} (${acc.email}) หมดอายุ`);
+              }
+              changed = true;
+            }
+          } else if (prof.status === 'expired' && acc.status === 'active' && accRem >= 1) {
+            prof.status = 'available';
+            prof.startDate = '';
+            prof.expireDate = '';
+            prof.soldDays = 0;
+            prof.customer = '';
+            changed = true;
+          }
+        });
+      });
+
+      if (changed) saveDB();
+    }
+
+    // ==================== TOAST UI ====================
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-900/95 border-emerald-500 text-emerald-100',
+        error: 'bg-red-900/95 border-red-500 text-red-100',
+        info: 'bg-blue-900/95 border-blue-500 text-blue-100'
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-sm font-medium transition transform duration-300 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-x-4');
+        setTimeout(() => el.remove(), 300);
+      }, 3500);
+    }
+
+    // ==================== IMAGE COMPRESSION UTILITY ====================
+    let currentOrderSlipBase64 = '';
+
+    function handleImageUpload(event, previewImgId, targetVar) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const MAX_WIDTH = 600;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > MAX_WIDTH) {
+            height *= MAX_WIDTH / width;
+            width = MAX_WIDTH;
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const compressedBase64 = canvas.toDataURL('image/jpeg', 0.65);
+          if (targetVar === 'orderSlipBase64') {
+            currentOrderSlipBase64 = compressedBase64;
+          }
+          const previewEl = document.getElementById(previewImgId);
+          previewEl.src = compressedBase64;
+          previewEl.classList.remove('hidden');
+          showToast('บีบอัดและเตรียมรูปภาพเรียบร้อยแล้ว', 'info');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ==================== STOREFRONT STATE & LOGIC ====================
+    let storeState = {
+      buyerType: 'customer',
+      device: 'mobile',
+      days: 1,
+      price: 0,
+      selectedAccId: null,
+      selectedProfId: null
+    };
+
+    function getActiveRateKey() {
+      if (storeState.buyerType === 'customer') {
+        return storeState.device === 'tv' ? 'customer_tv' : 'customer_mobile';
+      }
+      return storeState.device === 'tv' ? 'tv' : 'mobile';
+    }
+
+    function selectBuyerType(bType) {
+      storeState.buyerType = bType;
+      const btnCust = document.getElementById('buyer-btn-customer');
+      const btnAgent = document.getElementById('buyer-btn-agent');
+      const customBox = document.getElementById('custom-price-box');
+
+      if (bType === 'customer') {
+        btnCust.className = 'p-3 rounded-xl border-2 border-red-600 bg-red-600/15 text-left transition';
+        btnAgent.className = 'p-3 rounded-xl border-2 border-gray-700 bg-gray-800/50 text-left hover:border-gray-500 transition';
+        if (customBox) customBox.classList.remove('hidden');
+      } else {
+        btnAgent.className = 'p-3 rounded-xl border-2 border-red-600 bg-red-600/15 text-left transition';
+        btnCust.className = 'p-3 rounded-xl border-2 border-gray-700 bg-gray-800/50 text-left hover:border-gray-500 transition';
+        if (customBox) customBox.classList.add('hidden');
+      }
+      renderStoreRates();
+    }
+
+    function selectStoreDevice(device) {
+      storeState.device = device;
+      storeState.selectedAccId = null;
+      storeState.selectedProfId = null;
+
+      const btnMobile = document.getElementById('dev-btn-mobile');
+      const btnTv = document.getElementById('dev-btn-tv');
+      if (device === 'mobile') {
+        btnMobile.className = 'p-4 rounded-xl border-2 border-red-600 bg-red-600/10 text-left transition';
+        btnTv.className = 'p-4 rounded-xl border-2 border-gray-700 bg-gray-800/50 text-left hover:border-gray-500 transition';
+      } else {
+        btnTv.className = 'p-4 rounded-xl border-2 border-red-600 bg-red-600/10 text-left transition';
+        btnMobile.className = 'p-4 rounded-xl border-2 border-gray-700 bg-gray-800/50 text-left hover:border-gray-500 transition';
+      }
+      renderStoreRates();
+      renderStoreAvailableProfiles();
+      updateStoreFormPreview();
+    }
+
+    function renderStoreRates() {
+      const rateKey = getActiveRateKey();
+      const list = db.rates[rateKey] || [];
+      if (list.length > 0 && !list.find(r => r.days === storeState.days)) {
+        storeState.days = list[0].days;
+        storeState.price = list[0].price;
+      } else {
+        const found = list.find(r => r.days === storeState.days);
+        if (found) storeState.price = found.price;
+      }
+
+      const grid = document.getElementById('store-rates-grid');
+      grid.innerHTML = list.map(r => {
+        const active = r.days === storeState.days;
+        const priceLabel = storeState.buyerType === 'customer' ? 'กรอกราคาเอง' : `${r.price} บาท`;
+        return `
+          <button type="button" onclick="selectStoreRate(${r.days}, ${r.price})"
+            class="p-3 rounded-xl border text-center transition ${active ? 'border-red-500 bg-red-600/20 text-white shadow' : 'border-gray-700 bg-gray-900/70 text-gray-300 hover:border-gray-500'}">
+            <div class="font-bold text-sm">${r.days} วัน</div>
+            <div class="text-xs ${active ? 'text-amber-300 font-semibold' : 'text-emerald-400'}">${priceLabel}</div>
+          </button>
+        `;
+      }).join('');
+
+      const customPriceInput = document.getElementById('order-custom-price');
+      if (storeState.buyerType === 'customer') {
+        storeState.price = 0;
+        if (customPriceInput) {
+          customPriceInput.value = '';
+        }
+        document.getElementById('order-paid-amount').value = '';
+      } else {
+        document.getElementById('order-paid-amount').value = storeState.price;
+      }
+      recalcOrderPayment();
+    }
+
+    function onCustomPriceInput() {
+      const val = Number(document.getElementById('order-custom-price').value);
+      storeState.price = isNaN(val) || val < 0 ? 0 : val;
+      document.getElementById('order-paid-amount').value = storeState.price > 0 ? storeState.price : '';
+      recalcOrderPayment();
+    }
+
+    function selectStoreRate(days, price) {
+      storeState.days = days;
+      storeState.price = storeState.buyerType === 'customer' ? 0 : price;
+      storeState.selectedAccId = null;
+      storeState.selectedProfId = null;
+      renderStoreRates();
+      renderStoreAvailableProfiles();
+      updateStoreFormPreview();
+    }
+
+    function renderStoreAvailableProfiles() {
+      runExpirationLifecycle();
+      const container = document.getElementById('store-available-list');
+      const badge = document.getElementById('available-count-badge');
+      const matches = [];
+
+      db.accounts.forEach(acc => {
+        if (acc.status !== 'active') return;
+        const remDays = getRemainingDays(acc.expireDate);
+        if (remDays < storeState.days) return;
+
+        acc.profiles.forEach(prof => {
+          if (prof.status === 'available' && prof.device === storeState.device) {
+            matches.push({ acc, prof, remDays });
+          }
+        });
+      });
+
+      badge.textContent = `พร้อมขาย ${matches.length} จอ`;
+
+      if (matches.length === 0) {
+        container.innerHTML = `
+          <div class="p-6 rounded-xl bg-gray-900/80 border border-dashed border-gray-700 text-center">
+            <div class="text-base font-semibold text-amber-400 mb-1">❌ ไม่มีสินค้าในระยะเวลาที่เลือก (${storeState.days} วัน)</div>
+            <div class="text-xs text-gray-400">ไม่มีบัญชีแม่ที่มีอายุคงเหลือเพียงพอหรือโปรไฟล์ว่างสำหรับอุปกรณ์นี้ กรุณาลดจำนวนวันหรือเลือกอุปกรณ์อื่น</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = matches.map(({ acc, prof, remDays }) => {
+        const isSelected = storeState.selectedAccId === acc.id && storeState.selectedProfId === prof.id;
+        return `
+          <div onclick="selectStoreProfile('${acc.id}', '${prof.id}')"
+            class="p-3.5 rounded-xl border cursor-pointer transition flex items-center justify-between gap-3 ${isSelected ? 'border-emerald-500 bg-emerald-950/30 shadow-md' : 'border-gray-800 bg-gray-900/60 hover:border-gray-600'}">
+            <div>
+              <div class="font-bold text-sm text-white flex items-center gap-2">
+                <span>${prof.name}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-gray-800 text-gray-300">PIN: ${prof.pin}</span>
+              </div>
+              <div class="text-xs text-gray-400 mt-0.5">บัญชี: <span class="text-gray-300">${acc.email}</span> (อายุบัญชีเหลือ ${remDays} วัน)</div>
+            </div>
+            <div class="text-right">
+              <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-semibold ${isSelected ? 'bg-emerald-600 text-white' : 'bg-gray-800 text-emerald-400'}">
+                ${isSelected ? '✓ เลือกแล้ว' : 'เลือกจอนี้'}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectStoreProfile(accId, profId) {
+      storeState.selectedAccId = accId;
+      storeState.selectedProfId = profId;
+      renderStoreAvailableProfiles();
+      updateStoreFormPreview();
+    }
+
+    function updateStoreFormPreview() {
+      const textarea = document.getElementById('generated-customer-form');
+      const badge = document.getElementById('form-status-badge');
+
+      if (!storeState.selectedAccId || !storeState.selectedProfId) {
+        badge.textContent = 'รอเลือกโปรไฟล์';
+        badge.className = 'text-xs px-2.5 py-1 rounded-full bg-amber-950 text-amber-300 border border-amber-800';
+        textarea.value = 'กรุณาเลือกประเภทอุปกรณ์ ระยะเวลา และโปรไฟล์ที่ว่างทางด้านซ้าย เพื่อแสดงข้อมูลฟอร์มอัตโนมัติ...';
+        return;
+      }
+
+      const acc = db.accounts.find(a => a.id === storeState.selectedAccId);
+      const prof = acc ? acc.profiles.find(p => p.id === storeState.selectedProfId) : null;
+      if (!acc || !prof) return;
+
+      const todayStr = formatDateTH(getThailandNow());
+      const expireStr = addDaysToDateStr(todayStr, storeState.days);
+      const [expY, expM, expD] = expireStr.split('-');
+      const formattedExpShort = `${expD}  ${expM}`;
+      const daysPadded = String(storeState.days).padStart(2, '0');
+      const tpl = storeState.device === 'tv' ? db.templates.tv : db.templates.mobile;
+      const devLabel = storeState.device === 'tv' ? 'TV / Projector' : 'มือถือ / iPad / แท็บเล็ต / คอมพิวเตอร์';
+
+      const filled = tpl
+        .replace(/{EMAIL}/g, acc.email)
+        .replace(/{PASSWORD}/g, acc.password)
+        .replace(/{PROFILE}/g, prof.name)
+        .replace(/{PIN}/g, prof.pin)
+        .replace(/{EXPIRE}/g, formattedExpShort)
+        .replace(/{DAYS}/g, daysPadded)
+        .replace(/{DEVICE}/g, devLabel);
+
+      textarea.value = filled;
+      badge.textContent = 'พร้อมส่งลูกค้า ✓';
+      badge.className = 'text-xs px-2.5 py-1 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700';
+    }
+
+    function recalcOrderPayment() {
+      const price = Number(storeState.price) || 0;
+      const paid = Number(document.getElementById('order-paid-amount').value) || 0;
+      document.getElementById('sum-price').textContent = price;
+      document.getElementById('sum-paid').textContent = paid;
+
+      const diffBox = document.getElementById('sum-diff-box');
+      const diff = paid - price;
+      if (price === 0 && storeState.buyerType === 'customer') {
+        diffBox.textContent = 'สถานะยอดเงิน: กรุณากรอกราคาขายลูกค้า';
+        diffBox.className = 'font-semibold text-amber-400';
+      } else if (diff === 0) {
+        diffBox.textContent = 'สถานะยอดเงิน: ครบถ้วนพอดี ✓';
+        diffBox.className = 'font-semibold text-emerald-400';
+      } else if (diff > 0) {
+        diffBox.textContent = `ยอดเกิน / ทิป: +${diff} บาท`;
+        diffBox.className = 'font-semibold text-blue-400';
+      } else {
+        diffBox.textContent = `ยอดขาด: ${Math.abs(diff)} บาท`;
+        diffBox.className = 'font-semibold text-red-400';
+      }
+    }
+
+    function confirmStoreOrder() {
+      if (!storeState.selectedAccId || !storeState.selectedProfId) {
+        showToast('กรุณาเลือกบัญชีและโปรไฟล์ที่ว่างก่อนยืนยัน', 'error');
+        return;
+      }
+      const customerName = document.getElementById('order-customer-name').value.trim();
+      if (!customerName) {
+        showToast('กรุณากรอกชื่อลูกค้าหรือชื่อตัวแทน', 'error');
+        return;
+      }
+      if (storeState.buyerType === 'customer' && (!storeState.price || storeState.price <= 0)) {
+        showToast('กรุณากำหนดราคาขายลูกค้าก่อนยืนยันรายการ', 'error');
+        return;
+      }
+
+      runExpirationLifecycle();
+      const acc = db.accounts.find(a => a.id === storeState.selectedAccId);
+      const prof = acc ? acc.profiles.find(p => p.id === storeState.selectedProfId) : null;
+
+      if (!acc || acc.status !== 'active' || !prof || prof.status !== 'available') {
+        showToast('ขออภัย โปรไฟล์นี้ถูกขายไปแล้วหรือไม่พร้อมใช้งาน ระบบรีเฟรชรายการให้ใหม่แล้ว', 'error');
+        storeState.selectedAccId = null;
+        storeState.selectedProfId = null;
+        renderStoreAvailableProfiles();
+        updateStoreFormPreview();
+        return;
+      }
+
+      if (getRemainingDays(acc.expireDate) < storeState.days) {
+        showToast('อายุบัญชีแม่ไม่เพียงพอสำหรับระยะเวลาที่เลือก', 'error');
+        return;
+      }
+
+      const todayStr = formatDateTH(getThailandNow());
+      const nowFull = getThailandNow().toLocaleString('sv-SE');
+      const expireStr = addDaysToDateStr(todayStr, storeState.days);
+      const paidAmount = Number(document.getElementById('order-paid-amount').value) || 0;
+
+      const totalAccCost = Number(acc.buyPrice) + Number(acc.extraCost || 0);
+      const totalAccDays = Math.max(1, Math.floor((new Date(acc.expireDate) - new Date(acc.buyDate)) / (1000 * 60 * 60 * 24)));
+      const costPerProfilePerDay = totalAccCost / 5 / totalAccDays;
+      const allocatedCost = Number((costPerProfilePerDay * storeState.days).toFixed(2));
+      const profit = Number((paidAmount - allocatedCost).toFixed(2));
+
+      prof.status = 'sold';
+      prof.startDate = todayStr;
+      prof.expireDate = expireStr;
+      prof.soldDays = storeState.days;
+      prof.customer = customerName;
+
+      const saleRecord = {
+        id: 'SL-' + Date.now().toString().slice(-6),
+        timestamp: nowFull,
+        date: todayStr,
+        customer: customerName,
+        accountId: acc.id,
+        email: acc.email,
+        profileId: prof.id,
+        profileName: prof.name,
+        device: storeState.device,
+        days: storeState.days,
+        price: storeState.price,
+        paid: paidAmount,
+        costAllocated: allocatedCost,
+        profit: profit,
+        expireDate: expireStr,
+        slipImage: currentOrderSlipBase64
+      };
+      db.sales.unshift(saleRecord);
+
+      addLog('SALE', `ขายโปรไฟล์ ${prof.name} (${acc.email}) ให้ "${customerName}" (${storeState.buyerType === 'customer' ? 'ลูกค้าทั่วไป' : 'ตัวแทน'}) จำนวน ${storeState.days} วัน รับเงิน ${paidAmount} บาท`);
+      saveDB();
+
+      copyCustomerForm();
+      showToast(`บันทึกการขายสำเร็จ! ล็อกโปรไฟล์ ${prof.name} และคัดลอกฟอร์มแล้ว`, 'success');
+
+      document.getElementById('order-customer-name').value = '';
+      document.getElementById('order-slip-input').value = '';
+      document.getElementById('order-slip-preview').classList.add('hidden');
+      currentOrderSlipBase64 = '';
+      storeState.selectedAccId = null;
+      storeState.selectedProfId = null;
+      renderStoreAvailableProfiles();
+    }
+
+    function copyCustomerForm() {
+      const textarea = document.getElementById('generated-customer-form');
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('คัดลอกข้อความฟอร์มส่งลูกค้าเรียบร้อย!', 'success');
+      } catch (e) {
+        showToast('ไม่สามารถคัดลอกอัตโนมัติ กรุณากด Ctrl+C', 'error');
+      }
+    }
+
+    function resetStoreSelection() {
+      storeState.selectedAccId = null;
+      storeState.selectedProfId = null;
+      document.getElementById('order-customer-name').value = '';
+      if (storeState.buyerType === 'customer') {
+        storeState.price = 0;
+        const customInput = document.getElementById('order-custom-price');
+        if (customInput) customInput.value = '';
+        document.getElementById('order-paid-amount').value = '';
+      }
+      recalcOrderPayment();
+      renderStoreAvailableProfiles();
+      updateStoreFormPreview();
+    }
+
+    // ==================== NAVIGATION & ADMIN AUTH ====================
+    let isAdminLoggedIn = sessionStorage.getItem('NF_ADMIN_AUTH') === '1';
+
+    function switchMode(mode) {
+      document.getElementById('view-storefront').classList.add('hidden');
+      document.getElementById('view-admin-login').classList.add('hidden');
+      document.getElementById('view-admin-panel').classList.add('hidden');
+
+      document.getElementById('btn-mode-store').className = 'px-4 py-2 rounded-xl text-sm font-medium bg-gray-800 text-gray-300 hover:bg-gray-700 transition';
+      document.getElementById('btn-mode-admin').className = 'px-4 py-2 rounded-xl text-sm font-medium bg-gray-800 text-gray-300 hover:bg-gray-700 transition';
+
+      if (mode === 'storefront') {
+        document.getElementById('view-storefront').classList.remove('hidden');
+        document.getElementById('btn-mode-store').className = 'px-4 py-2 rounded-xl text-sm font-medium transition tab-active';
+        renderStoreRates();
+        renderStoreAvailableProfiles();
+      } else if (mode === 'admin') {
+        if (!isAdminLoggedIn) {
+          document.getElementById('view-admin-login').classList.remove('hidden');
+          document.getElementById('btn-mode-admin').className = 'px-4 py-2 rounded-xl text-sm font-medium transition tab-active';
+        } else {
+          document.getElementById('view-admin-panel').classList.remove('hidden');
+          document.getElementById('btn-mode-admin').className = 'px-4 py-2 rounded-xl text-sm font-medium transition tab-active';
+          document.getElementById('btn-logout').classList.remove('hidden');
+          switchAdminTab('dashboard');
+        }
+      }
+    }
+
+    function handleAdminNav() {
+      switchMode('admin');
+    }
+
+    function submitAdminLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById('admin-user').value.trim();
+      const p = document.getElementById('admin-pass').value.trim();
+      if (u === 'admin' && p === '1234') {
+        isAdminLoggedIn = true;
+        sessionStorage.setItem('NF_ADMIN_AUTH', '1');
+        addLog('AUTH', 'แอดมินเข้าสู่ระบบหลังบ้าน');
+        showToast('เข้าสู่ระบบแอดมินสำเร็จ', 'success');
+        switchMode('admin');
+      } else {
+        showToast('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง', 'error');
+      }
+    }
+
+    function logoutAdmin() {
+      isAdminLoggedIn = false;
+      sessionStorage.removeItem('NF_ADMIN_AUTH');
+      document.getElementById('btn-logout').classList.add('hidden');
+      showToast('ออกจากระบบแอดมินแล้ว', 'info');
+      switchMode('storefront');
+    }
+
+    function switchAdminTab(tabName) {
+      document.querySelectorAll('.admin-panel').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.admin-tab').forEach(el => {
+        el.className = 'admin-tab px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-800';
+      });
+
+      document.getElementById(`panel-${tabName}`).classList.remove('hidden');
+      document.getElementById(`atab-${tabName}`).className = 'admin-tab px-4 py-2.5 rounded-xl text-sm font-medium tab-active';
+
+      runExpirationLifecycle();
+      if (tabName === 'dashboard') renderDashboardTab();
+      if (tabName === 'accounts') renderAccountsTab();
+      if (tabName === 'sales') renderSalesTab();
+      if (tabName === 'costs') renderCostsTab();
+      if (tabName === 'rates') renderRatesTab();
+      if (tabName === 'templates') renderTemplatesTab();
+      if (tabName === 'logs') renderLogsTab();
+    }
+
+    // ==================== ADMIN TAB 1: DASHBOARD & ANALYTICS ====================
+    let financeChartInstance = null;
+
+    function renderDashboardTab() {
+      const todayStr = formatDateTH(getThailandNow());
+      const currentMonthPrefix = todayStr.slice(0, 7);
+
+      let totalMaster = db.accounts.length;
+      let totalProfiles = 0;
+      let availProfiles = 0;
+      let soldProfiles = 0;
+      let expProfiles = 0;
+      const expiringSoon = [];
+
+      db.accounts.forEach(acc => {
+        const remAcc = getRemainingDays(acc.expireDate);
+        if (acc.status === 'active' && remAcc >= 0 && remAcc <= 3) {
+          expiringSoon.push(`บัญชีแม่ ${acc.email} (เหลือ ${remAcc} วัน - หมดอายุ ${formatDisplayDateTH(acc.expireDate)})`);
+        }
+        acc.profiles.forEach(p => {
+          totalProfiles++;
+          if (p.status === 'available') availProfiles++;
+          else if (p.status === 'sold') {
+            soldProfiles++;
+            const remP = getRemainingDays(p.expireDate);
+            if (remP >= 0 && remP <= 2) {
+              expiringSoon.push(`โปรไฟล์ ${p.name} (${acc.email}) ของลูกค้า "${p.customer}" เหลือ ${remP} วัน`);
+            }
+          } else expProfiles++;
+        });
+      });
+
+      const alertBox = document.getElementById('expiring-alert-box');
+      const alertList = document.getElementById('expiring-alert-list');
+      if (expiringSoon.length > 0) {
+        alertBox.classList.remove('hidden');
+        alertList.innerHTML = expiringSoon.map(item => `<li>${item}</li>`).join('');
+      } else {
+        alertBox.classList.add('hidden');
+      }
+
+      let todayRev = 0, monthRev = 0, totalRev = 0;
+      db.sales.forEach(s => {
+        const paid = Number(s.paid) || 0;
+        totalRev += paid;
+        if (s.date === todayStr) todayRev += paid;
+        if (s.date.startsWith(currentMonthPrefix)) monthRev += paid;
+      });
+
+      let totalMasterCost = 0;
+      db.accounts.forEach(acc => {
+        totalMasterCost += Number(acc.buyPrice) + Number(acc.extraCost || 0);
+      });
+      const netProfit = totalRev - totalMasterCost;
+
+      const kpis = [
+        { label: 'บัญชีแม่ทั้งหมด', val: `${totalMaster} บัญชี`, color: 'text-white' },
+        { label: 'โปรไฟล์ว่างพร้อมขาย', val: `${availProfiles} / ${totalProfiles} จอ`, color: 'text-emerald-400' },
+        { label: 'โปรไฟล์กำลังใช้งาน', val: `${soldProfiles} จอ`, color: 'text-blue-400' },
+        { label: 'โปรไฟล์หมดอายุ', val: `${expProfiles} จอ`, color: 'text-amber-400' },
+        { label: 'รายการขายทั้งหมด', val: `${db.sales.length} บิล`, color: 'text-purple-400' },
+        { label: 'รายได้วันนี้', val: `${todayRev.toLocaleString()} ฿`, color: 'text-emerald-400' },
+        { label: 'รายได้เดือนนี้', val: `${monthRev.toLocaleString()} ฿`, color: 'text-emerald-300' },
+        { label: 'รายรับสะสมทั้งหมด', val: `${totalRev.toLocaleString()} ฿`, color: 'text-white' },
+        { label: 'ต้นทุนบัญชีแม่รวม', val: `${totalMasterCost.toLocaleString()} ฿`, color: 'text-rose-400' },
+        { label: 'กำไร/ขาดทุนสุทธิ', val: `${netProfit >= 0 ? '+' : ''}${netProfit.toLocaleString()} ฿`, color: netProfit >= 0 ? 'text-emerald-400' : 'text-red-500' }
+      ];
+
+      document.getElementById('dashboard-kpi-grid').innerHTML = kpis.map(k => `
+        <div class="glass rounded-2xl p-4 border border-gray-800/80">
+          <div class="text-xs text-gray-400 mb-1">${k.label}</div>
+          <div class="text-xl font-bold ${k.color}">${k.val}</div>
+        </div>
+      `).join('');
+
+      const recentEl = document.getElementById('dashboard-recent-sales');
+      if (db.sales.length === 0) {
+        recentEl.innerHTML = '<div class="text-xs text-gray-500 text-center py-6">ยังไม่มีรายการขาย</div>';
+      } else {
+        recentEl.innerHTML = db.sales.slice(0, 8).map(s => `
+          <div class="p-3 rounded-xl bg-gray-900/70 border border-gray-800 flex items-center justify-between text-xs">
+            <div>
+              <div class="font-bold text-white">${s.customer} <span class="text-gray-400 font-normal">(${s.profileName})</span></div>
+              <div class="text-gray-400">${s.email} • ${s.days} วัน</div>
+            </div>
+            <div class="text-right">
+              <div class="font-bold text-emerald-400">+${s.paid} ฿</div>
+              <div class="text-[11px] text-gray-500">${s.date}</div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const ctx = document.getElementById('financeChart').getContext('2d');
+      if (financeChartInstance) financeChartInstance.destroy();
+      financeChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['รายรับสะสมทั้งหมด', 'ต้นทุนบัญชีแม่รวม', 'กำไรสุทธิ'],
+          datasets: [{
+            label: 'จำนวนเงิน (บาท)',
+            data: [totalRev, totalMasterCost, netProfit],
+            backgroundColor: ['#10b981', '#f43f5e', netProfit >= 0 ? '#3b82f6' : '#ef4444'],
+            borderRadius: 10
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { ticks: { color: '#9ca3af' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+            x: { ticks: { color: '#e5e7eb' }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    // ==================== ADMIN TAB 2: MASTER ACCOUNTS & PROFILES ====================
+    function renderAccountsTab() {
+      const search = document.getElementById('acc-search').value.toLowerCase();
+      const filterStatus = document.getElementById('acc-filter-status').value;
+      const container = document.getElementById('admin-accounts-container');
+
+      const filtered = db.accounts.filter(acc => {
+        if (filterStatus !== 'all' && acc.status !== filterStatus) return false;
+        if (search) {
+          const inEmail = acc.email.toLowerCase().includes(search);
+          const inNote = (acc.note || '').toLowerCase().includes(search);
+          const inCust = acc.profiles.some(p => (p.customer || '').toLowerCase().includes(search));
+          return inEmail || inNote || inCust;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="glass rounded-2xl p-8 text-center text-gray-400 text-sm">ไม่พบบัญชีแม่ที่ตรงกับเงื่อนไข</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(acc => {
+        const remDays = getRemainingDays(acc.expireDate);
+        const statusBadge = acc.status === 'active'
+          ? `<span class="px-2.5 py-1 rounded-full text-xs bg-emerald-950 text-emerald-400 border border-emerald-800">พร้อมใช้งาน (เหลือ ${remDays} วัน)</span>`
+          : acc.status === 'suspended'
+          ? `<span class="px-2.5 py-1 rounded-full text-xs bg-amber-950 text-amber-400 border border-amber-800">ระงับชั่วคราว</span>`
+          : `<span class="px-2.5 py-1 rounded-full text-xs bg-red-950 text-red-400 border border-red-800">หมดอายุแล้ว</span>`;
+
+        const profilesHtml = acc.profiles.map(p => {
+          const pRem = p.expireDate ? getRemainingDays(p.expireDate) : 0;
+          let pBadge = '';
+          if (p.status === 'available') pBadge = '<span class="text-emerald-400 font-semibold">ว่าง</span>';
+          else if (p.status === 'sold') pBadge = `<span class="text-blue-400 font-semibold">ขายแล้ว (${p.customer}) • เหลือ ${pRem} วัน</span>`;
+          else pBadge = '<span class="text-red-400 font-semibold">หมดอายุ</span>';
+
+          return `
+            <div class="p-3 rounded-xl bg-gray-900/90 border border-gray-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2.5">
+                <span class="px-2 py-0.5 rounded bg-gray-800 font-bold text-white">${p.device === 'tv' ? '📺 TV' : '📱 Mobile'}</span>
+                <div>
+                  <div class="font-bold text-white">${p.name} <span class="text-gray-400 font-normal">(PIN: ${p.pin})</span></div>
+                  <div>สถานะ: ${pBadge}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${p.status !== 'available' ? `<button onclick="releaseProfileManual('${acc.id}', '${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-900/60 hover:bg-emerald-800 text-emerald-300">คืนจอว่าง</button>` : ''}
+                <button onclick="openProfileModal('${acc.id}', '${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200">แก้ไข / ต่อวัน</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="glass rounded-2xl p-5 border border-gray-800 space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-gray-800 pb-3">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="font-bold text-base text-white">${acc.email}</h3>
+                  <code class="text-xs px-2 py-0.5 rounded bg-gray-900 text-amber-300 border border-gray-700">${acc.password}</code>
+                  ${statusBadge}
+                </div>
+                <div class="text-xs text-gray-400 mt-1">
+                  ซื้อเมื่อ: ${formatDisplayDateTH(acc.buyDate)} | หมดอายุ: <span class="text-white">${formatDisplayDateTH(acc.expireDate)}</span> | ต้นทุน: <span class="text-rose-400">${Number(acc.buyPrice) + Number(acc.extraCost || 0)} บาท</span>
+                  ${acc.note ? `| หมายเหตุ: ${acc.note}` : ''}
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="openMasterAccountModal('${acc.id}')" class="px-3 py-1.5 rounded-xl bg-blue-900/60 hover:bg-blue-800 text-blue-200 text-xs font-medium">แก้ไขบัญชี</button>
+                <button onclick="deleteMasterAccount('${acc.id}')" class="px-3 py-1.5 rounded-xl bg-red-900/60 hover:bg-red-800 text-red-200 text-xs font-medium">ลบบัญชี</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              ${profilesHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openMasterAccountModal(accId = null) {
+      const modal = document.getElementById('modal-master-account');
+      const title = document.getElementById('modal-acc-title');
+      const setupDiv = document.getElementById('new-acc-profiles-setup');
+      const today = formatDateTH(getThailandNow());
+
+      if (accId) {
+        const acc = db.accounts.find(a => a.id === accId);
+        if (!acc) return;
+        title.textContent = 'แก้ไขข้อมูลบัญชีแม่';
+        document.getElementById('edit-acc-id').value = acc.id;
+        document.getElementById('acc-email').value = acc.email;
+        document.getElementById('acc-password').value = acc.password;
+        document.getElementById('acc-buy-price').value = acc.buyPrice;
+        document.getElementById('acc-extra-cost').value = acc.extraCost || 0;
+        document.getElementById('acc-buy-date').value = acc.buyDate;
+        document.getElementById('acc-expire-date').value = acc.expireDate;
+        document.getElementById('acc-status').value = acc.status;
+        document.getElementById('acc-note').value = acc.note || '';
+        setupDiv.classList.add('hidden');
+      } else {
+        title.textContent = 'เพิ่มบัญชีแม่ใหม่ (พร้อม 5 โปรไฟล์)';
+        document.getElementById('edit-acc-id').value = '';
+        document.getElementById('acc-email').value = '';
+        document.getElementById('acc-password').value = '';
+        document.getElementById('acc-buy-price').value = 380;
+        document.getElementById('acc-extra-cost').value = 0;
+        document.getElementById('acc-buy-date').value = today;
+        document.getElementById('acc-expire-date').value = addDaysToDateStr(today, 30);
+        document.getElementById('acc-status').value = 'active';
+        document.getElementById('acc-note').value = '';
+        setupDiv.classList.remove('hidden');
+
+        const list = document.getElementById('new-acc-profiles-list');
+        list.innerHTML = [1, 2, 3, 4, 5].map(i => `
+          <div class="grid grid-cols-3 gap-2">
+            <input type="text" id="new-p-name-${i}" value="จอ ${i} - ${i === 1 ? 'TV' : 'Mobile'}" class="px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white" required>
+            <input type="text" id="new-p-pin-${i}" value="${i}${i}${i}${i}" maxlength="4" class="px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white" required>
+            <select id="new-p-dev-${i}" class="px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white">
+              <option value="tv" ${i === 1 ? 'selected' : ''}>ทีวี / โปรเจคเตอร์</option>
+              <option value="mobile" ${i !== 1 ? 'selected' : ''}>มือถือ / iPad / คอม</option>
+            </select>
+          </div>
+        `).join('');
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeMasterAccountModal() {
+      document.getElementById('modal-master-account').classList.add('hidden');
+    }
+
+    function saveMasterAccount(e) {
+      e.preventDefault();
+      const editId = document.getElementById('edit-acc-id').value;
+      const email = document.getElementById('acc-email').value.trim();
+      const password = document.getElementById('acc-password').value.trim();
+      const buyPrice = Number(document.getElementById('acc-buy-price').value);
+      const extraCost = Number(document.getElementById('acc-extra-cost').value) || 0;
+      const buyDate = document.getElementById('acc-buy-date').value;
+      const expireDate = document.getElementById('acc-expire-date').value;
+      const status = document.getElementById('acc-status').value;
+      const note = document.getElementById('acc-note').value.trim();
+
+      if (editId) {
+        const acc = db.accounts.find(a => a.id === editId);
+        if (acc) {
+          acc.email = email;
+          acc.password = password;
+          acc.buyPrice = buyPrice;
+          acc.extraCost = extraCost;
+          acc.buyDate = buyDate;
+          acc.expireDate = expireDate;
+          acc.status = status;
+          acc.note = note;
+          addLog('EDIT_ACC', `แก้ไขบัญชีแม่ ${email}`);
+        }
+      } else {
+        const profiles = [];
+        let tvCount = 0;
+        for (let i = 1; i <= 5; i++) {
+          const pName = document.getElementById(`new-p-name-${i}`).value.trim();
+          const pPin = document.getElementById(`new-p-pin-${i}`).value.trim();
+          const pDev = document.getElementById(`new-p-dev-${i}`).value;
+          if (pDev === 'tv') tvCount++;
+          profiles.push({
+            id: 'P-' + Date.now().toString().slice(-5) + '-' + i,
+            name: pName,
+            pin: pPin,
+            device: pDev,
+            status: 'available',
+            startDate: '',
+            expireDate: '',
+            soldDays: 0,
+            customer: ''
+          });
+        }
+        if (tvCount > 1) {
+          showToast('กำหนดโปรไฟล์ทีวีได้สูงสุด 1 จอต่อบัญชีแม่เท่านั้น!', 'error');
+          return;
+        }
+        db.accounts.unshift({
+          id: 'ACC-' + Date.now().toString().slice(-5),
+          email,
+          password,
+          buyPrice,
+          extraCost,
+          buyDate,
+          expireDate,
+          status,
+          note,
+          profiles
+        });
+        addLog('ADD_ACC', `เพิ่มบัญชีแม่ใหม่ ${email} (ทุน ${buyPrice + extraCost} บาท)`);
+      }
+
+      saveDB();
+      closeMasterAccountModal();
+      renderAccountsTab();
+      showToast('บันทึกข้อมูลบัญชีแม่เรียบร้อยแล้ว', 'success');
+    }
+
+    function deleteMasterAccount(accId) {
+      const acc = db.accounts.find(a => a.id === accId);
+      if (!acc) return;
+      db.accounts = db.accounts.filter(a => a.id !== accId);
+      addLog('DEL_ACC', `ลบบัญชีแม่ ${acc.email} ออกจากระบบ`);
+      saveDB();
+      renderAccountsTab();
+      showToast('ลบบัญชีแม่เรียบร้อยแล้ว', 'info');
+    }
+
+    function openProfileModal(accId, profId) {
+      const acc = db.accounts.find(a => a.id === accId);
+      const prof = acc ? acc.profiles.find(p => p.id === profId) : null;
+      if (!prof) return;
+
+      document.getElementById('edit-prof-acc-id').value = accId;
+      document.getElementById('edit-prof-id').value = profId;
+      document.getElementById('prof-name').value = prof.name;
+      document.getElementById('prof-pin').value = prof.pin;
+      document.getElementById('prof-device').value = prof.device;
+      document.getElementById('prof-status').value = prof.status;
+      document.getElementById('prof-expire-date').value = prof.expireDate || formatDateTH(getThailandNow());
+      document.getElementById('prof-add-days').value = 0;
+      document.getElementById('prof-customer').value = prof.customer || '';
+
+      document.getElementById('modal-edit-profile').classList.remove('hidden');
+    }
+
+    function closeProfileModal() {
+      document.getElementById('modal-edit-profile').classList.add('hidden');
+    }
+
+    function saveProfileEdit(e) {
+      e.preventDefault();
+      const accId = document.getElementById('edit-prof-acc-id').value;
+      const profId = document.getElementById('edit-prof-id').value;
+      const acc = db.accounts.find(a => a.id === accId);
+      const prof = acc ? acc.profiles.find(p => p.id === profId) : null;
+      if (!acc || !prof) return;
+
+      const newDev = document.getElementById('prof-device').value;
+      if (newDev === 'tv' && prof.device !== 'tv') {
+        const existingTv = acc.profiles.filter(p => p.id !== profId && p.device === 'tv').length;
+        if (existingTv >= 1) {
+          showToast('บัญชีแม่นี้มีโปรไฟล์ทีวีครบ 1 จอแล้ว ไม่สามารถเพิ่มทีวีซ้ำได้', 'error');
+          return;
+        }
+      }
+
+      prof.name = document.getElementById('prof-name').value.trim();
+      prof.pin = document.getElementById('prof-pin').value.trim();
+      prof.device = newDev;
+      prof.status = document.getElementById('prof-status').value;
+      prof.customer = document.getElementById('prof-customer').value.trim();
+
+      let expDate = document.getElementById('prof-expire-date').value;
+      const addDays = Number(document.getElementById('prof-add-days').value) || 0;
+      if (addDays > 0 && expDate) {
+        expDate = addDaysToDateStr(expDate, addDays);
+        addLog('EXTEND_DAYS', `ต่อวันใช้งานโปรไฟล์ ${prof.name} (${acc.email}) เพิ่ม +${addDays} วัน`);
+      }
+
+      if (prof.status === 'available') {
+        prof.startDate = '';
+        prof.expireDate = '';
+        prof.soldDays = 0;
+        prof.customer = '';
+      } else {
+        prof.expireDate = expDate;
+      }
+
+      addLog('EDIT_PROF', `แก้ไขโปรไฟล์ ${prof.name} (${acc.email}) สถานะ: ${prof.status}`);
+      saveDB();
+      closeProfileModal();
+      renderAccountsTab();
+      showToast('อัปเดตข้อมูลโปรไฟล์สำเร็จ', 'success');
+    }
+
+    function releaseProfileManual(accId, profId) {
+      const acc = db.accounts.find(a => a.id === accId);
+      const prof = acc ? acc.profiles.find(p => p.id === profId) : null;
+      if (!prof) return;
+      prof.status = 'available';
+      prof.startDate = '';
+      prof.expireDate = '';
+      prof.soldDays = 0;
+      prof.customer = '';
+      addLog('RELEASE_PROF', `แอดมินคืนสถานะว่างให้โปรไฟล์ ${prof.name} (${acc.email})`);
+      saveDB();
+      renderAccountsTab();
+      showToast(`คืนสถานะว่างให้ ${prof.name} เรียบร้อย`, 'success');
+    }
+
+    // ==================== ADMIN TAB 3: SALES TABLE ====================
+    function renderSalesTab() {
+      const search = document.getElementById('sales-search').value.toLowerCase();
+      const filterDate = document.getElementById('sales-filter-date').value;
+      const tbody = document.getElementById('sales-table-body');
+
+      const filtered = db.sales.filter(s => {
+        if (filterDate && s.date !== filterDate) return false;
+        if (search) {
+          return s.customer.toLowerCase().includes(search) ||
+                 s.email.toLowerCase().includes(search) ||
+                 s.profileName.toLowerCase().includes(search);
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-gray-500">ไม่พบข้อมูลรายการขาย</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(s => {
+        const diff = s.paid - s.price;
+        const diffBadge = diff === 0 ? '' : diff > 0 ? `<span class="text-blue-400 text-xs">(+${diff})</span>` : `<span class="text-red-400 text-xs">(${diff})</span>`;
+        return `
+          <tr class="hover:bg-gray-900/50">
+            <td class="p-3 text-xs text-gray-300">${s.timestamp}</td>
+            <td class="p-3 font-semibold text-white">${s.customer}</td>
+            <td class="p-3 text-xs">
+              <div class="text-gray-200">${s.profileName}</div>
+              <div class="text-gray-500">${s.email}</div>
+            </td>
+            <td class="p-3 text-xs">${s.device === 'tv' ? '📺 TV' : '📱 Mobile'} / ${s.days} วัน</td>
+            <td class="p-3 text-gray-300">${s.price} ฿</td>
+            <td class="p-3 font-bold text-emerald-400">${s.paid} ฿ ${diffBadge}</td>
+            <td class="p-3 text-xs text-rose-400">${s.costAllocated} ฿</td>
+            <td class="p-3 font-bold ${s.profit >= 0 ? 'text-emerald-400' : 'text-red-400'}">${s.profit >= 0 ? '+' : ''}${s.profit} ฿</td>
+            <td class="p-3">
+              <div class="flex items-center gap-1.5">
+                ${s.slipImage ? `<button onclick="viewSlipImage('${s.id}')" class="px-2.5 py-1 rounded bg-gray-800 hover:bg-gray-700 text-xs text-amber-300">ดูสลิป</button>` : '<span class="text-xs text-gray-600">ไม่มีสลิป</span>'}
+                <button onclick="deleteSaleRecord('${s.id}')" class="px-2.5 py-1 rounded bg-red-950 hover:bg-red-900 text-red-300 border border-red-800/70 text-xs">ลบรายการ</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function deleteSaleRecord(saleId) {
+      const idx = db.sales.findIndex(item => item.id === saleId);
+      if (idx === -1) return;
+      const sale = db.sales[idx];
+
+      const acc = db.accounts.find(a => a.id === sale.accountId);
+      const prof = acc ? acc.profiles.find(p => p.id === sale.profileId) : null;
+      if (prof && prof.status === 'sold' && prof.customer === sale.customer) {
+        prof.status = 'available';
+        prof.startDate = '';
+        prof.expireDate = '';
+        prof.soldDays = 0;
+        prof.customer = '';
+      }
+
+      db.sales.splice(idx, 1);
+      addLog('DEL_SALE', `ลบรายการขาย ${sale.id} (${sale.customer} - ${sale.profileName}) และคืนสถานะจอเรียบร้อย`);
+      saveDB();
+      renderSalesTab();
+      showToast(`ลบรายการขาย ${sale.id} เรียบร้อยแล้ว`, 'info');
+    }
+
+    function clearAllSalesHistory() {
+      if (db.sales.length === 0) {
+        showToast('ไม่มีรายการขายให้ลบ', 'info');
+        return;
+      }
+      db.sales = [];
+      addLog('CLEAR_SALES', 'แอดมินล้างประวัติการขายทั้งหมดออกจากระบบ');
+      saveDB();
+      renderSalesTab();
+      showToast('ล้างประวัติการขายทั้งหมดเรียบร้อยแล้ว', 'info');
+    }
+
+    function viewSlipImage(saleId) {
+      const sale = db.sales.find(s => s.id === saleId);
+      if (!sale || !sale.slipImage) return;
+      document.getElementById('viewer-img').src = sale.slipImage;
+      document.getElementById('modal-image-viewer').classList.remove('hidden');
+    }
+
+    // ==================== ADMIN TAB 4: COSTS & ROI ====================
+    function renderCostsTab() {
+      const tbody = document.getElementById('costs-table-body');
+      if (db.accounts.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-gray-500">ไม่มีข้อมูลบัญชีแม่</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = db.accounts.map(acc => {
+        const totalCost = Number(acc.buyPrice) + Number(acc.extraCost || 0);
+        const totalDays = Math.max(1, Math.floor((new Date(acc.expireDate) - new Date(acc.buyDate)) / (1000 * 60 * 60 * 24)));
+        const costPerProfile = (totalCost / 5).toFixed(2);
+        const costPerDay = (totalCost / totalDays).toFixed(2);
+
+        const accSales = db.sales.filter(s => s.accountId === acc.id);
+        const revCollected = accSales.reduce((sum, s) => sum + Number(s.paid || 0), 0);
+        const net = revCollected - totalCost;
+        const isBreakEven = net >= 0;
+
+        return `
+          <tr class="hover:bg-gray-900/50">
+            <td class="p-3 font-semibold text-white">${acc.email}</td>
+            <td class="p-3 text-xs text-gray-400">${acc.buyDate} ถึง ${acc.expireDate} (${totalDays} วัน)</td>
+            <td class="p-3 font-bold text-rose-400">${totalCost} ฿</td>
+            <td class="p-3 text-gray-300">${costPerProfile} ฿ / จอ</td>
+            <td class="p-3 text-gray-300">${costPerDay} ฿ / วัน</td>
+            <td class="p-3 font-bold text-emerald-400">${revCollected} ฿ (${accSales.length} บิล)</td>
+            <td class="p-3 font-bold ${isBreakEven ? 'text-emerald-400' : 'text-amber-400'}">${net >= 0 ? '+' : ''}${net.toFixed(0)} ฿</td>
+            <td class="p-3">
+              ${isBreakEven
+                ? '<span class="px-2.5 py-1 rounded-full text-xs bg-emerald-950 text-emerald-400 border border-emerald-800">✓ คืนทุนแล้ว (กำไร)</span>'
+                : `<span class="px-2.5 py-1 rounded-full text-xs bg-amber-950 text-amber-300 border border-amber-800">ขาดอีก ${Math.abs(net).toFixed(0)} ฿</span>`
+              }
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== ADMIN TAB 5: PRICING RATES ====================
+    function renderRatesTab() {
+      ['customer_mobile', 'customer_tv', 'mobile', 'tv'].forEach(type => {
+        const container = document.getElementById(`rates-list-${type}`);
+        if (!container) return;
+        const list = db.rates[type] || [];
+        const isCustomer = type.startsWith('customer_');
+        container.innerHTML = list.map((r, idx) => `
+          <div class="flex items-center gap-2">
+            <input type="number" value="${r.days}" onchange="updateRateItem('${type}', ${idx}, 'days', this.value)" class="w-24 px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white" min="1">
+            <span class="text-xs text-gray-400">วัน =</span>
+            ${isCustomer
+              ? `<span class="flex-1 px-3 py-1.5 rounded-lg bg-gray-900/60 border border-gray-800 text-xs text-amber-300">กรอกราคาเองหน้าร้าน</span>`
+              : `<input type="number" value="${r.price}" onchange="updateRateItem('${type}', ${idx}, 'price', this.value)" class="w-28 px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-700 text-xs text-emerald-400 font-bold" min="0"><span class="text-xs text-gray-400">บาท</span>`
+            }
+            <button onclick="removeRateRow('${type}', ${idx})" class="px-2.5 py-1.5 rounded-lg bg-red-950 text-red-400 text-xs hover:bg-red-900">ลบ</button>
+          </div>
+        `).join('');
+      });
+    }
+
+    function updateRateItem(type, idx, field, val) {
+      db.rates[type][idx][field] = Number(val);
+    }
+
+    function addRateRow(type) {
+      if (!db.rates[type]) db.rates[type] = [];
+      const list = db.rates[type];
+      const nextDays = list.length > 0 ? list[list.length - 1].days + 1 : 1;
+      const nextPrice = list.length > 0 ? list[list.length - 1].price + 5 : 10;
+      list.push({ days: nextDays, price: nextPrice });
+      renderRatesTab();
+    }
+
+    function removeRateRow(type, idx) {
+      db.rates[type].splice(idx, 1);
+      renderRatesTab();
+    }
+
+    function saveRatesConfig() {
+      ['customer_mobile', 'customer_tv', 'mobile', 'tv'].forEach(type => {
+        if (db.rates[type]) {
+          db.rates[type].sort((a, b) => a.days - b.days);
+        }
+      });
+      addLog('UPDATE_RATES', 'อัปเดตเรตราคาลูกค้าและตัวแทนจำหน่าย');
+      saveDB();
+      renderRatesTab();
+      showToast('บันทึกตารางเรตราคาทั้งหมดเรียบร้อยแล้ว', 'success');
+    }
+
+    // ==================== ADMIN TAB 6: TEMPLATES & ANNOUNCEMENTS ====================
+    function renderTemplatesTab() {
+      document.getElementById('admin-announcement-input').value = db.announcement || '';
+      document.getElementById('tpl-mobile').value = db.templates.mobile;
+      document.getElementById('tpl-tv').value = db.templates.tv;
+    }
+
+    function saveAnnouncement() {
+      db.announcement = document.getElementById('admin-announcement-input').value.trim();
+      addLog('ANNOUNCEMENT', 'อัปเดตข้อความประกาศหน้าร้าน');
+      saveDB();
+      applyAnnouncementBanner();
+      showToast('บันทึกประกาศหน้าร้านแล้ว', 'success');
+    }
+
+    function saveTemplates() {
+      db.templates.mobile = document.getElementById('tpl-mobile').value;
+      db.templates.tv = document.getElementById('tpl-tv').value;
+      addLog('TEMPLATES', 'แก้ไขรูปแบบฟอร์มส่งลูกค้า (มือถือ / ทีวี)');
+      saveDB();
+      showToast('บันทึกรูปแบบฟอร์มเรียบร้อยแล้ว', 'success');
+    }
+
+    function applyAnnouncementBanner() {
+      const bar = document.getElementById('announcement-bar');
+      const txt = document.getElementById('announcement-text');
+      if (db.announcement) {
+        txt.textContent = db.announcement;
+        bar.classList.remove('hidden');
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    // ==================== ADMIN TAB 7: LOGS & BACKUP ====================
+    function renderLogsTab() {
+      const q = document.getElementById('log-search').value.toLowerCase();
+      const list = document.getElementById('system-logs-list');
+      const filtered = db.logs
+        .map((l, origIdx) => ({ ...l, origIdx }))
+        .filter(l => l.detail.toLowerCase().includes(q) || l.type.toLowerCase().includes(q));
+
+      if (filtered.length === 0) {
+        list.innerHTML = '<div class="text-xs text-gray-500 text-center py-6">ไม่มีประวัติการทำงานในระบบ</div>';
+        return;
+      }
+
+      list.innerHTML = filtered.map(l => `
+        <div class="p-2.5 rounded-xl bg-gray-900/80 border border-gray-800 flex items-center justify-between gap-2 text-xs">
+          <div>
+            <span class="px-2 py-0.5 rounded bg-gray-800 text-amber-300 font-mono mr-2">${l.type}</span>
+            <span class="text-gray-200">${l.detail}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-gray-500 whitespace-nowrap">${l.time}</span>
+            <button onclick="deleteSingleLog(${l.origIdx})" class="px-2 py-0.5 rounded bg-red-950 hover:bg-red-900 text-red-300 text-[11px]">ลบ</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function deleteSingleLog(idx) {
+      db.logs.splice(idx, 1);
+      saveDB();
+      renderLogsTab();
+      showToast('ลบประวัติรายการที่เลือกแล้ว', 'info');
+    }
+
+    function clearSystemLogs() {
+      db.logs = [];
+      saveDB();
+      renderLogsTab();
+      showToast('ล้างประวัติการทำงานระบบทั้งหมดแล้ว', 'info');
+    }
+
+    function exportDatabaseJSON() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db, null, 2));
+      const dlAnchor = document.createElement('a');
+      dlAnchor.setAttribute("href", dataStr);
+      dlAnchor.setAttribute("download", `netflix_store_backup_${formatDateTH(getThailandNow())}.json`);
+      document.body.appendChild(dlAnchor);
+      dlAnchor.click();
+      dlAnchor.remove();
+      showToast('ส่งออกไฟล์สำรองฐานข้อมูล JSON สำเร็จ', 'success');
+    }
+
+    function importDatabaseJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported && Array.isArray(imported.accounts) && imported.rates) {
+            db = imported;
+            addLog('RESTORE', 'กู้คืนข้อมูลฐานข้อมูลจากไฟล์ JSON สำเร็จ');
+            saveDB();
+            switchAdminTab('dashboard');
+            showToast('กู้คืนฐานข้อมูลเรียบร้อยแล้ว!', 'success');
+          } else {
+            showToast('รูปแบบไฟล์ JSON ไม่ถูกต้อง', 'error');
+          }
+        } catch (err) {
+          showToast('ไม่สามารถอ่านไฟล์ JSON ได้', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetDemoDatabase() {
+      db = createInitialDemoDB();
+      saveDB();
+      switchAdminTab('dashboard');
+      showToast('รีเซ็ตฐานข้อมูลเป็นค่าเริ่มต้นเรียบร้อยแล้ว', 'info');
+    }
+
+    // ==================== INITIALIZATION ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      updateClockTH();
+      runExpirationLifecycle();
+      applyAnnouncementBanner();
+      selectBuyerType('customer');
+      selectStoreDevice('mobile');
+      if (isAdminLoggedIn) {
+        document.getElementById('btn-logout').classList.remove('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
