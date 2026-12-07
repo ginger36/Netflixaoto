@@ -20,13 +20,13 @@
 <body class="min-h-screen flex flex-col">
 
   <!-- Toast Notification -->
-  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] sm:w-full pointer-events-none"></div>
 
   <!-- Top Navigation -->
   <header class="glass sticky top-0 z-40 border-b border-gray-800">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl netflix-red flex items-center justify-center font-bold text-xl text-white shadow-lg">N</div>
+        <div class="w-10 h-10 rounded-xl netflix-red flex items-center justify-center font-bold text-xl text-white shadow-lg shrink-0">N</div>
         <div>
           <h1 class="font-bold text-lg text-white leading-tight">NETFLIX AUTO MANAGER</h1>
           <p class="text-xs text-gray-400" id="th-clock">กำลังโหลดเวลาประเทศไทย...</p>
@@ -34,13 +34,13 @@
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
-        <button onclick="switchMode('storefront')" id="btn-mode-store" class="px-4 py-2 rounded-xl text-sm font-medium transition tab-active">
+        <button type="button" onclick="switchMode('storefront')" id="btn-mode-store" class="px-4 py-2 rounded-xl text-sm font-medium transition tab-active">
           🛒 หน้าร้าน / สั่งซื้ออัตโนมัติ
         </button>
-        <button onclick="handleAdminNav()" id="btn-mode-admin" class="px-4 py-2 rounded-xl text-sm font-medium bg-gray-800 text-gray-300 hover:bg-gray-700 transition">
+        <button type="button" onclick="handleAdminNav()" id="btn-mode-admin" class="px-4 py-2 rounded-xl text-sm font-medium bg-gray-800 text-gray-300 hover:bg-gray-700 transition">
           🔐 ระบบหลังบ้านแอดมิน
         </button>
-        <button onclick="logoutAdmin()" id="btn-logout" class="hidden px-3 py-2 rounded-xl text-sm font-medium bg-red-950 text-red-300 border border-red-800 hover:bg-red-900 transition">
+        <button type="button" onclick="logoutAdmin()" id="btn-logout" class="hidden px-3 py-2 rounded-xl text-sm font-medium bg-red-950 text-red-300 border border-red-800 hover:bg-red-900 transition">
           ออกจากระบบ
         </button>
       </div>
@@ -51,7 +51,7 @@
   <div id="announcement-bar" class="bg-gradient-to-r from-red-950 via-red-900 to-gray-900 border-b border-red-800/50 px-4 py-2 text-sm text-red-100 hidden">
     <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2">
-        <span class="bg-red-600 text-white text-xs px-2 py-0.5 rounded-full font-semibold">ประกาศ</span>
+        <span class="bg-red-600 text-white text-xs px-2 py-0.5 rounded-full font-semibold shrink-0">ประกาศ</span>
         <span id="announcement-text"></span>
       </div>
     </div>
@@ -75,7 +75,7 @@
             <!-- Step 0: Buyer Type (Customer vs Agent) -->
             <div class="mb-5">
               <label class="block text-sm font-semibold text-gray-300 mb-2">ประเภทเรตราคา (ลูกค้าทั่วไป / ตัวแทนจำหน่าย)</label>
-              <div class="grid grid-cols-2 gap-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button type="button" onclick="selectBuyerType('customer')" id="buyer-btn-customer" class="p-3 rounded-xl border-2 border-red-600 bg-red-600/15 text-left transition">
                   <div class="text-sm font-bold text-white">🛍️ เรตราคาลูกค้าทั่วไป</div>
                   <div class="text-xs text-gray-300 mt-0.5">เลือกวันแล้วกรอกราคาขายเอง</div>
@@ -90,7 +90,7 @@
             <!-- Step 1: Device Type -->
             <div class="mb-5">
               <label class="block text-sm font-semibold text-gray-300 mb-2">1. เลือกประเภทอุปกรณ์</label>
-              <div class="grid grid-cols-2 gap-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button type="button" onclick="selectStoreDevice('mobile')" id="dev-btn-mobile" class="p-4 rounded-xl border-2 border-red-600 bg-red-600/10 text-left transition">
                   <div class="text-lg font-bold text-white">📱 มือถือ / iPad / คอม</div>
                   <div class="text-xs text-gray-300 mt-1">สำหรับสมาร์ทโฟน แท็บเล็ต โน้ตบุ๊ก</div>
@@ -115,16 +115,16 @@
                 <span class="text-xs text-gray-400">ปรับราคาได้อิสระ ระบบคำนวณกำไรให้อัตโนมัติ</span>
               </div>
               <div class="flex items-center gap-2">
-                <input type="number" id="order-custom-price" min="0" oninput="onCustomPriceInput()" placeholder="กรอกราคาขาย (บาท)" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-amber-700/70 text-amber-300 font-bold text-base focus:border-amber-400 focus:outline-none">
+                <input type="number" id="order-custom-price" min="0" step="any" oninput="onCustomPriceInput()" placeholder="กรอกราคาขาย (บาท)" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-amber-700/70 text-amber-300 font-bold text-base focus:border-amber-400 focus:outline-none">
                 <span class="text-sm text-gray-300 font-semibold whitespace-nowrap">บาท</span>
               </div>
             </div>
 
             <!-- Step 3: Filtered Available Accounts & Profiles -->
             <div class="mb-5">
-              <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center justify-between gap-2 mb-2">
                 <label class="block text-sm font-semibold text-gray-300">3. เลือกบัญชีและโปรไฟล์ที่ว่าง (กรองอายุคงเหลืออัตโนมัติ)</label>
-                <span id="available-count-badge" class="text-xs px-2.5 py-1 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800">พร้อมขาย 0 จอ</span>
+                <span id="available-count-badge" class="text-xs px-2.5 py-1 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800 shrink-0">พร้อมขาย 0 จอ</span>
               </div>
               <div id="store-available-list" class="space-y-2.5 max-h-72 overflow-y-auto scrollbar-thin pr-1"></div>
             </div>
@@ -139,7 +139,7 @@
                 </div>
                 <div>
                   <label class="block text-xs text-gray-400 mb-1">ยอดเงินที่ลูกค้าโอนจริง (บาท) *</label>
-                  <input type="number" id="order-paid-amount" oninput="recalcOrderPayment()" placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:border-red-500 focus:outline-none">
+                  <input type="number" id="order-paid-amount" min="0" step="any" oninput="recalcOrderPayment()" placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:border-red-500 focus:outline-none">
                 </div>
               </div>
 
@@ -153,9 +153,9 @@
               <!-- Slip Upload with Compression -->
               <div>
                 <label class="block text-xs text-gray-400 mb-1">แนบสลิปโอนเงิน (เลือกจากเครื่อง ระบบบีบอัดรูปอัตโนมัติ)</label>
-                <div class="flex items-center gap-3">
-                  <input type="file" id="order-slip-input" accept="image/*" onchange="handleImageUpload(event, 'order-slip-preview', 'orderSlipBase64')" class="text-xs text-gray-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-gray-800 file:text-white hover:file:bg-gray-700 cursor-pointer">
-                  <img id="order-slip-preview" src="" alt="ตัวอย่างสลิป" class="hidden h-14 w-14 object-cover rounded-lg border border-gray-700">
+                <div class="flex items-center gap-3 flex-wrap">
+                  <input type="file" id="order-slip-input" accept="image/*" onchange="handleImageUpload(event, 'order-slip-preview', 'orderSlipBase64')" class="text-xs text-gray-400 max-w-full file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-gray-800 file:text-white hover:file:bg-gray-700 cursor-pointer">
+                  <img id="order-slip-preview" src="" alt="ตัวอย่างสลิป" onclick="if(this.src) openDirectImagePreview(this.src)" class="hidden h-14 w-14 object-cover rounded-lg border border-gray-700 cursor-pointer">
                 </div>
               </div>
 
@@ -168,10 +168,10 @@
 
         <!-- Right: Live Auto-Filled Form Preview & Result -->
         <div class="lg:col-span-5 space-y-5">
-          <div class="glass rounded-2xl p-6 shadow-xl sticky top-24">
-            <div class="flex items-center justify-between mb-3">
+          <div class="glass rounded-2xl p-6 shadow-xl lg:sticky lg:top-24">
+            <div class="flex items-center justify-between gap-2 mb-3">
               <h3 class="text-lg font-bold text-white">📋 ฟอร์มส่งลูกค้าอัตโนมัติ</h3>
-              <span id="form-status-badge" class="text-xs px-2.5 py-1 rounded-full bg-amber-950 text-amber-300 border border-amber-800">รอเลือกโปรไฟล์</span>
+              <span id="form-status-badge" class="text-xs px-2.5 py-1 rounded-full bg-amber-950 text-amber-300 border border-amber-800 shrink-0">รอเลือกโปรไฟล์</span>
             </div>
             <p class="text-xs text-gray-400 mb-3">ระบบดึงอีเมล รหัสผ่าน ชื่อจอ PIN และวันหมดอายุให้ตรงกับบัญชีที่เลือกโดยอัตโนมัติ (ป้องกันข้อมูลผิดบัญชี 100%)</p>
 
@@ -219,14 +219,14 @@
     <section id="view-admin-panel" class="hidden space-y-6">
       
       <!-- Admin Sub-Navigation -->
-      <div class="glass rounded-2xl p-2 flex flex-wrap gap-1.5">
-        <button onclick="switchAdminTab('dashboard')" id="atab-dashboard" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-medium tab-active">📊 ภาพรวม & กำไร</button>
-        <button onclick="switchAdminTab('accounts')" id="atab-accounts" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-800">🔑 บัญชีแม่ & โปรไฟล์</button>
-        <button onclick="switchAdminTab('sales')" id="atab-sales" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-800">💰 รายการขาย & รายรับ</button>
-        <button onclick="switchAdminTab('costs')" id="atab-costs" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-800">📉 ต้นทุน & จุดคุ้มทุน</button>
-        <button onclick="switchAdminTab('rates')" id="atab-rates" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-800">🏷️ เรตราคาลูกค้า & ตัวแทน</button>
-        <button onclick="switchAdminTab('templates')" id="atab-templates" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-800">📝 จัดการฟอร์ม & ประกาศ</button>
-        <button onclick="switchAdminTab('logs')" id="atab-logs" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-800">📜 ประวัติระบบ & สำรองข้อมูล</button>
+      <div class="glass rounded-2xl p-2 flex flex-wrap gap-1.5 overflow-x-auto">
+        <button type="button" onclick="switchAdminTab('dashboard')" id="atab-dashboard" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-medium tab-active whitespace-nowrap">📊 ภาพรวม & กำไร</button>
+        <button type="button" onclick="switchAdminTab('accounts')" id="atab-accounts" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-800 whitespace-nowrap">🔑 บัญชีแม่ & โปรไฟล์</button>
+        <button type="button" onclick="switchAdminTab('sales')" id="atab-sales" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-800 whitespace-nowrap">💰 รายการขาย & รายรับ</button>
+        <button type="button" onclick="switchAdminTab('costs')" id="atab-costs" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-800 whitespace-nowrap">📉 ต้นทุน & จุดคุ้มทุน</button>
+        <button type="button" onclick="switchAdminTab('rates')" id="atab-rates" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-800 whitespace-nowrap">🏷️ เรตราคาลูกค้า & ตัวแทน</button>
+        <button type="button" onclick="switchAdminTab('templates')" id="atab-templates" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-800 whitespace-nowrap">📝 จัดการฟอร์ม & ประกาศ</button>
+        <button type="button" onclick="switchAdminTab('logs')" id="atab-logs" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-800 whitespace-nowrap">📜 ประวัติระบบ & สำรองข้อมูล</button>
       </div>
 
       <!-- TAB 1: DASHBOARD -->
@@ -262,7 +262,7 @@
             <h2 class="text-xl font-bold text-white">🔑 จัดการบัญชีแม่และโปรไฟล์ (สูงสุด 5 จอ/บัญชี)</h2>
             <p class="text-xs text-gray-400">เพิ่มบัญชีแม่ กำหนดโปรไฟล์ทีวีได้สูงสุด 1 จอต่อบัญชี และจัดการวันหมดอายุแยกอิสระ</p>
           </div>
-          <button onclick="openMasterAccountModal()" class="px-4 py-2.5 rounded-xl netflix-red text-white font-semibold text-sm shadow">
+          <button type="button" onclick="openMasterAccountModal()" class="px-4 py-2.5 rounded-xl netflix-red text-white font-semibold text-sm shadow">
             + เพิ่มบัญชีแม่ใหม่
           </button>
         </div>
@@ -290,11 +290,11 @@
             <div class="flex flex-wrap items-center gap-2">
               <input type="text" id="sales-search" oninput="renderSalesTab()" placeholder="ค้นหาลูกค้า, อีเมล, จอ..." class="px-3 py-2 rounded-xl bg-gray-900 border border-gray-700 text-xs text-white">
               <input type="date" id="sales-filter-date" onchange="renderSalesTab()" class="px-3 py-2 rounded-xl bg-gray-900 border border-gray-700 text-xs text-white">
-              <button onclick="clearAllSalesHistory()" class="px-3 py-2 rounded-xl bg-red-950 hover:bg-red-900 text-red-300 border border-red-800 text-xs font-semibold">🗑️ ล้างประวัติขายทั้งหมด</button>
+              <button type="button" onclick="clearAllSalesHistory()" class="px-3 py-2 rounded-xl bg-red-950 hover:bg-red-900 text-red-300 border border-red-800 text-xs font-semibold">🗑️ ล้างประวัติขายทั้งหมด</button>
             </div>
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
+            <table class="w-full text-left text-sm min-w-[850px]">
               <thead class="bg-gray-900/90 text-gray-400 text-xs uppercase">
                 <tr>
                   <th class="p-3 rounded-tl-xl">วันที่/เวลา</th>
@@ -320,7 +320,7 @@
           <h2 class="text-lg font-bold text-white mb-1">📉 วิเคราะห์ต้นทุนแยกตามบัญชีแม่ (ไม่นำบัญชีต่างราคามาเฉลี่ยปนกัน)</h2>
           <p class="text-xs text-gray-400 mb-4">คำนวณต้นทุนจริงต่อบัญชี ต้นทุนต่อวัน ต้นทุนต่อโปรไฟล์ และสถานะการคืนทุนรายบัญชี</p>
           <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
+            <table class="w-full text-left text-sm min-w-[850px]">
               <thead class="bg-gray-900/90 text-gray-400 text-xs uppercase">
                 <tr>
                   <th class="p-3">บัญชีแม่</th>
@@ -352,14 +352,14 @@
             <div class="bg-gray-900/50 rounded-xl p-4 border border-gray-800">
               <div class="flex items-center justify-between mb-3">
                 <h4 class="font-bold text-sm text-white">📱 ลูกค้า: มือถือ / iPad / แท็บเล็ต / คอม</h4>
-                <button onclick="addRateRow('customer_mobile')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">+ เพิ่มวัน</button>
+                <button type="button" onclick="addRateRow('customer_mobile')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">+ เพิ่มวัน</button>
               </div>
               <div id="rates-list-customer_mobile" class="space-y-2"></div>
             </div>
             <div class="bg-gray-900/50 rounded-xl p-4 border border-gray-800">
               <div class="flex items-center justify-between mb-3">
                 <h4 class="font-bold text-sm text-white">📺 ลูกค้า: ทีวี / โปรเจคเตอร์ / อื่นๆ</h4>
-                <button onclick="addRateRow('customer_tv')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">+ เพิ่มวัน</button>
+                <button type="button" onclick="addRateRow('customer_tv')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">+ เพิ่มวัน</button>
               </div>
               <div id="rates-list-customer_tv" class="space-y-2"></div>
             </div>
@@ -377,14 +377,14 @@
             <div class="bg-gray-900/50 rounded-xl p-4 border border-gray-800">
               <div class="flex items-center justify-between mb-3">
                 <h4 class="font-bold text-sm text-white">📱 ตัวแทน: มือถือ / iPad / แท็บเล็ต / คอม</h4>
-                <button onclick="addRateRow('mobile')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">+ เพิ่มวัน</button>
+                <button type="button" onclick="addRateRow('mobile')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">+ เพิ่มวัน</button>
               </div>
               <div id="rates-list-mobile" class="space-y-2"></div>
             </div>
             <div class="bg-gray-900/50 rounded-xl p-4 border border-gray-800">
               <div class="flex items-center justify-between mb-3">
                 <h4 class="font-bold text-sm text-white">📺 ตัวแทน: ทีวี / โปรเจคเตอร์ / อื่นๆ</h4>
-                <button onclick="addRateRow('tv')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">+ เพิ่มวัน</button>
+                <button type="button" onclick="addRateRow('tv')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">+ เพิ่มวัน</button>
               </div>
               <div id="rates-list-tv" class="space-y-2"></div>
             </div>
@@ -392,7 +392,7 @@
         </div>
 
         <div class="flex justify-end">
-          <button onclick="saveRatesConfig()" class="px-6 py-3 rounded-xl netflix-red text-white font-bold text-sm shadow-lg">💾 บันทึกการตั้งค่าเรตราคาทั้งหมด</button>
+          <button type="button" onclick="saveRatesConfig()" class="px-6 py-3 rounded-xl netflix-red text-white font-bold text-sm shadow-lg">💾 บันทึกการตั้งค่าเรตราคาทั้งหมด</button>
         </div>
       </div>
 
@@ -401,8 +401,8 @@
         <div class="glass rounded-2xl p-5 space-y-4">
           <h3 class="font-bold text-white">📢 จัดการประกาศหน้าร้าน</h3>
           <div class="flex flex-wrap gap-3">
-            <input type="text" id="admin-announcement-input" placeholder="พิมพ์ข้อความประกาศหน้าร้าน (เว้นว่างหากต้องการปิดประกาศ)" class="flex-1 px-4 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-sm text-white">
-            <button onclick="saveAnnouncement()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold">บันทึกประกาศ</button>
+            <input type="text" id="admin-announcement-input" placeholder="พิมพ์ข้อความประกาศหน้าร้าน (เว้นว่างหากต้องการปิดประกาศ)" class="flex-1 min-w-[200px] px-4 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-sm text-white">
+            <button type="button" onclick="saveAnnouncement()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold">บันทึกประกาศ</button>
           </div>
         </div>
 
@@ -420,7 +420,7 @@
         </div>
 
         <div class="flex justify-end">
-          <button onclick="saveTemplates()" class="px-6 py-3 rounded-xl netflix-red text-white font-bold text-sm shadow-lg">💾 บันทึกรูปแบบฟอร์มทั้งหมด</button>
+          <button type="button" onclick="saveTemplates()" class="px-6 py-3 rounded-xl netflix-red text-white font-bold text-sm shadow-lg">💾 บันทึกรูปแบบฟอร์มทั้งหมด</button>
         </div>
       </div>
 
@@ -432,13 +432,13 @@
             <p class="text-xs text-gray-400">ส่งออกไฟล์ฐานข้อมูลทั้งหมดเก็บไว้ หรือกู้คืนข้อมูลกลับเข้าระบบ</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button onclick="exportDatabaseJSON()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">⬇️ สำรองข้อมูล (Export JSON)</button>
+            <button type="button" onclick="exportDatabaseJSON()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">⬇️ สำรองข้อมูล (Export JSON)</button>
             <label class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer">
               ⬆️ กู้คืนข้อมูล (Import JSON)
-              <input type="file" accept=".json" onchange="importDatabaseJSON(event)" class="hidden">
+              <input type="file" id="import-json-input" accept=".json,application/json" onchange="importDatabaseJSON(event)" class="hidden">
             </label>
-            <button onclick="clearSystemLogs()" class="px-4 py-2.5 rounded-xl bg-amber-950 hover:bg-amber-900 text-amber-300 border border-amber-800 text-xs font-semibold">🧹 ล้างประวัติระบบ (Logs)</button>
-            <button onclick="resetDemoDatabase()" class="px-4 py-2.5 rounded-xl bg-red-900 hover:bg-red-800 text-red-200 text-xs font-semibold">🔄 รีเซ็ตเป็นข้อมูลตัวอย่างเริ่มต้น</button>
+            <button type="button" onclick="clearSystemLogs()" class="px-4 py-2.5 rounded-xl bg-amber-950 hover:bg-amber-900 text-amber-300 border border-amber-800 text-xs font-semibold">🧹 ล้างประวัติระบบ (Logs)</button>
+            <button type="button" onclick="resetDemoDatabase()" class="px-4 py-2.5 rounded-xl bg-red-900 hover:bg-red-800 text-red-200 text-xs font-semibold">🔄 รีเซ็ตเป็นข้อมูลตัวอย่างเริ่มต้น</button>
           </div>
         </div>
 
@@ -455,11 +455,11 @@
   </main>
 
   <!-- ==================== MODAL: ADD / EDIT MASTER ACCOUNT ==================== -->
-  <div id="modal-master-account" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+  <div id="modal-master-account" onclick="if(event.target===this) closeMasterAccountModal()" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="glass rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto scrollbar-thin border border-gray-700">
       <div class="flex items-center justify-between mb-4">
         <h3 id="modal-acc-title" class="text-lg font-bold text-white">เพิ่มบัญชีแม่ใหม่</h3>
-        <button onclick="closeMasterAccountModal()" class="text-gray-400 hover:text-white text-xl">&times;</button>
+        <button type="button" onclick="closeMasterAccountModal()" class="text-gray-400 hover:text-white text-xl leading-none">&times;</button>
       </div>
       <form onsubmit="saveMasterAccount(event)" class="space-y-4">
         <input type="hidden" id="edit-acc-id">
@@ -474,11 +474,11 @@
           </div>
           <div>
             <label class="block text-xs text-gray-400 mb-1">ราคาซื้อบัญชีแม่ (บาท) *</label>
-            <input type="number" id="acc-buy-price" required min="0" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm">
+            <input type="number" id="acc-buy-price" required min="0" step="any" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm">
           </div>
           <div>
             <label class="block text-xs text-gray-400 mb-1">ค่าใช้จ่ายเพิ่มเติม (บาท)</label>
-            <input type="number" id="acc-extra-cost" value="0" min="0" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm">
+            <input type="number" id="acc-extra-cost" value="0" min="0" step="any" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm">
           </div>
           <div>
             <label class="block text-xs text-gray-400 mb-1">วันที่ซื้อบัญชี *</label>
@@ -518,11 +518,11 @@
   </div>
 
   <!-- ==================== MODAL: EDIT PROFILE ==================== -->
-  <div id="modal-edit-profile" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="glass rounded-2xl max-w-md w-full p-6 border border-gray-700">
+  <div id="modal-edit-profile" onclick="if(event.target===this) closeProfileModal()" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-md w-full p-6 border border-gray-700 max-h-[90vh] overflow-y-auto scrollbar-thin">
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-lg font-bold text-white">✏️ แก้ไขข้อมูลโปรไฟล์ / ต่อวันใช้งาน</h3>
-        <button onclick="closeProfileModal()" class="text-gray-400 hover:text-white text-xl">&times;</button>
+        <button type="button" onclick="closeProfileModal()" class="text-gray-400 hover:text-white text-xl leading-none">&times;</button>
       </div>
       <form onsubmit="saveProfileEdit(event)" class="space-y-4">
         <input type="hidden" id="edit-prof-acc-id">
@@ -576,11 +576,24 @@
 
   <!-- ==================== MODAL: IMAGE PREVIEW ==================== -->
   <div id="modal-image-viewer" onclick="this.classList.add('hidden')" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4">
-    <img id="viewer-img" src="" alt="สลิปโอนเงิน" class="max-h-[85vh] max-w-full rounded-2xl shadow-2xl border border-gray-700">
+    <div class="relative max-w-full max-h-[85vh] flex items-center justify-center">
+      <button type="button" onclick="document.getElementById('modal-image-viewer').classList.add('hidden')" class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-red-600 text-white font-bold flex items-center justify-center shadow-lg">&times;</button>
+      <img id="viewer-img" src="" alt="สลิปโอนเงิน" class="max-h-[85vh] max-w-full rounded-2xl shadow-2xl border border-gray-700">
+    </div>
   </div>
 
   <script>
-    // ==================== THAILAND TIMEZONE & DATE UTILITIES ====================
+    // ==================== HTML ESCAPE & THAILAND TIMEZONE UTILITIES ====================
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function getThailandNow() {
       const now = new Date();
       const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
@@ -594,16 +607,34 @@
       return `${y}-${m}-${d}`;
     }
 
+    function parseLocalDate(dateStr) {
+      if (!dateStr) return null;
+      const parts = dateStr.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+      return new Date(parts[0], parts[1] - 1, parts[2]);
+    }
+
+    function diffDaysBetweenDates(startDateStr, endDateStr) {
+      const d1 = parseLocalDate(startDateStr);
+      const d2 = parseLocalDate(endDateStr);
+      if (!d1 || !d2) return 0;
+      return Math.round((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24));
+    }
+
     function formatDisplayDateTH(dateStr) {
       if (!dateStr) return '-';
-      const [y, m, d] = dateStr.split('-');
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      const [y, m, d] = parts;
       const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-      return `${parseInt(d)} ${months[parseInt(m) - 1]} ${parseInt(y) + 543}`;
+      const monthIdx = parseInt(m, 10) - 1;
+      if (monthIdx < 0 || monthIdx > 11) return dateStr;
+      return `${parseInt(d, 10)} ${months[monthIdx]} ${parseInt(y, 10) + 543}`;
     }
 
     function addDaysToDateStr(baseDateStr, days) {
-      const [y, m, d] = baseDateStr.split('-').map(Number);
-      const dt = new Date(y, m - 1, d);
+      const dt = parseLocalDate(baseDateStr);
+      if (!dt) return baseDateStr;
       dt.setDate(dt.getDate() + Number(days));
       return formatDateTH(dt);
     }
@@ -611,17 +642,15 @@
     function getRemainingDays(expireDateStr) {
       if (!expireDateStr) return 0;
       const todayStr = formatDateTH(getThailandNow());
-      const [y1, m1, d1] = todayStr.split('-').map(Number);
-      const [y2, m2, d2] = expireDateStr.split('-').map(Number);
-      const t1 = new Date(y1, m1 - 1, d1).getTime();
-      const t2 = new Date(y2, m2 - 1, d2).getTime();
-      return Math.floor((t2 - t1) / (1000 * 60 * 60 * 24));
+      return diffDaysBetweenDates(todayStr, expireDateStr);
     }
 
     function updateClockTH() {
+      const el = document.getElementById('th-clock');
+      if (!el) return;
       const th = getThailandNow();
       const str = th.toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'medium' });
-      document.getElementById('th-clock').textContent = `เวลาประเทศไทย: ${str} น.`;
+      el.textContent = `เวลาประเทศไทย: ${str} น.`;
     }
     setInterval(updateClockTH, 1000);
 
@@ -778,10 +807,18 @@
           return initial;
         }
         const parsed = JSON.parse(raw);
-        const defaults = createInitialDemoDB().rates;
-        if (!parsed.rates) parsed.rates = defaults;
-        if (!parsed.rates.customer_mobile) parsed.rates.customer_mobile = defaults.customer_mobile;
-        if (!parsed.rates.customer_tv) parsed.rates.customer_tv = defaults.customer_tv;
+        const defaults = createInitialDemoDB();
+        if (!Array.isArray(parsed.accounts)) parsed.accounts = defaults.accounts;
+        if (!Array.isArray(parsed.sales)) parsed.sales = [];
+        if (!Array.isArray(parsed.logs)) parsed.logs = [];
+        if (!parsed.rates) parsed.rates = defaults.rates;
+        if (!parsed.rates.customer_mobile) parsed.rates.customer_mobile = defaults.rates.customer_mobile;
+        if (!parsed.rates.customer_tv) parsed.rates.customer_tv = defaults.rates.customer_tv;
+        if (!parsed.rates.mobile) parsed.rates.mobile = defaults.rates.mobile;
+        if (!parsed.rates.tv) parsed.rates.tv = defaults.rates.tv;
+        if (!parsed.templates) parsed.templates = defaults.templates;
+        if (!parsed.templates.mobile) parsed.templates.mobile = defaults.templates.mobile;
+        if (!parsed.templates.tv) parsed.templates.tv = defaults.templates.tv;
         return parsed;
       } catch (e) {
         return createInitialDemoDB();
@@ -789,11 +826,16 @@
     }
 
     function saveDB() {
-      localStorage.setItem(DB_KEY, JSON.stringify(db));
+      try {
+        localStorage.setItem(DB_KEY, JSON.stringify(db));
+      } catch (e) {
+        showToast('พื้นที่จัดเก็บข้อมูลเต็ม กรุณาลบรูปสลิปเก่าหรือสำรองข้อมูล JSON', 'error');
+      }
     }
 
     function addLog(type, detail) {
       const nowStr = getThailandNow().toLocaleString('sv-SE');
+      if (!Array.isArray(db.logs)) db.logs = [];
       db.logs.unshift({ time: nowStr, type, detail });
       if (db.logs.length > 300) db.logs.pop();
       saveDB();
@@ -845,6 +887,7 @@
     // ==================== TOAST UI ====================
     function showToast(msg, type = 'success') {
       const container = document.getElementById('toast-container');
+      if (!container) return;
       const el = document.createElement('div');
       const colors = {
         success: 'bg-emerald-900/95 border-emerald-500 text-emerald-100',
@@ -864,39 +907,66 @@
     let currentOrderSlipBase64 = '';
 
     function handleImageUpload(event, previewImgId, targetVar) {
-      const file = event.target.files[0];
+      const inputEl = event.target;
+      const file = inputEl.files && inputEl.files[0];
       if (!file) return;
 
+      if (!file.type || !file.type.startsWith('image/')) {
+        showToast('กรุณาเลือกไฟล์รูปภาพเท่านั้น (JPG, PNG, WEBP)', 'error');
+        inputEl.value = '';
+        return;
+      }
+
       const reader = new FileReader();
+      reader.onerror = function() {
+        showToast('ไม่สามารถอ่านไฟล์รูปภาพได้ กรุณาลองใหม่', 'error');
+        inputEl.value = '';
+      };
       reader.onload = function(e) {
         const img = new Image();
+        img.onerror = function() {
+          showToast('ไฟล์รูปภาพเสียหายหรือไม่รองรับ', 'error');
+          inputEl.value = '';
+        };
         img.onload = function() {
-          const canvas = document.createElement('canvas');
-          const MAX_WIDTH = 600;
-          let width = img.width;
-          let height = img.height;
+          try {
+            const canvas = document.createElement('canvas');
+            const MAX_WIDTH = 600;
+            let width = img.width;
+            let height = img.height;
 
-          if (width > MAX_WIDTH) {
-            height *= MAX_WIDTH / width;
-            width = MAX_WIDTH;
-          }
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
+            if (width > MAX_WIDTH) {
+              height = Math.round(height * (MAX_WIDTH / width));
+              width = MAX_WIDTH;
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
 
-          const compressedBase64 = canvas.toDataURL('image/jpeg', 0.65);
-          if (targetVar === 'orderSlipBase64') {
-            currentOrderSlipBase64 = compressedBase64;
+            const compressedBase64 = canvas.toDataURL('image/jpeg', 0.65);
+            if (targetVar === 'orderSlipBase64') {
+              currentOrderSlipBase64 = compressedBase64;
+            }
+            const previewEl = document.getElementById(previewImgId);
+            if (previewEl) {
+              previewEl.src = compressedBase64;
+              previewEl.classList.remove('hidden');
+            }
+            showToast('บีบอัดและเตรียมรูปภาพเรียบร้อยแล้ว', 'info');
+          } catch (err) {
+            showToast('เกิดข้อผิดพลาดในการบีบอัดรูปภาพ', 'error');
           }
-          const previewEl = document.getElementById(previewImgId);
-          previewEl.src = compressedBase64;
-          previewEl.classList.remove('hidden');
-          showToast('บีบอัดและเตรียมรูปภาพเรียบร้อยแล้ว', 'info');
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
+    }
+
+    function openDirectImagePreview(src) {
+      if (!src) return;
+      document.getElementById('viewer-img').src = src;
+      document.getElementById('modal-image-viewer').classList.remove('hidden');
     }
 
     // ==================== STOREFRONT STATE & LOGIC ====================
@@ -979,11 +1049,11 @@
 
       const customPriceInput = document.getElementById('order-custom-price');
       if (storeState.buyerType === 'customer') {
-        storeState.price = 0;
-        if (customPriceInput) {
-          customPriceInput.value = '';
+        const curCustom = customPriceInput ? Number(customPriceInput.value) : 0;
+        storeState.price = curCustom > 0 ? curCustom : 0;
+        if (storeState.price === 0) {
+          document.getElementById('order-paid-amount').value = '';
         }
-        document.getElementById('order-paid-amount').value = '';
       } else {
         document.getElementById('order-paid-amount').value = storeState.price;
       }
@@ -1002,6 +1072,10 @@
       storeState.price = storeState.buyerType === 'customer' ? 0 : price;
       storeState.selectedAccId = null;
       storeState.selectedProfId = null;
+      if (storeState.buyerType === 'customer') {
+        const customPriceInput = document.getElementById('order-custom-price');
+        if (customPriceInput) customPriceInput.value = '';
+      }
       renderStoreRates();
       renderStoreAvailableProfiles();
       updateStoreFormPreview();
@@ -1040,16 +1114,16 @@
       container.innerHTML = matches.map(({ acc, prof, remDays }) => {
         const isSelected = storeState.selectedAccId === acc.id && storeState.selectedProfId === prof.id;
         return `
-          <div onclick="selectStoreProfile('${acc.id}', '${prof.id}')"
+          <div onclick="selectStoreProfile('${escapeHTML(acc.id)}', '${escapeHTML(prof.id)}')"
             class="p-3.5 rounded-xl border cursor-pointer transition flex items-center justify-between gap-3 ${isSelected ? 'border-emerald-500 bg-emerald-950/30 shadow-md' : 'border-gray-800 bg-gray-900/60 hover:border-gray-600'}">
             <div>
-              <div class="font-bold text-sm text-white flex items-center gap-2">
-                <span>${prof.name}</span>
-                <span class="text-[11px] px-2 py-0.5 rounded-full bg-gray-800 text-gray-300">PIN: ${prof.pin}</span>
+              <div class="font-bold text-sm text-white flex items-center gap-2 flex-wrap">
+                <span>${escapeHTML(prof.name)}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-gray-800 text-gray-300">PIN: ${escapeHTML(prof.pin)}</span>
               </div>
-              <div class="text-xs text-gray-400 mt-0.5">บัญชี: <span class="text-gray-300">${acc.email}</span> (อายุบัญชีเหลือ ${remDays} วัน)</div>
+              <div class="text-xs text-gray-400 mt-0.5">บัญชี: <span class="text-gray-300 break-all">${escapeHTML(acc.email)}</span> (อายุบัญชีเหลือ ${remDays} วัน)</div>
             </div>
-            <div class="text-right">
+            <div class="text-right shrink-0">
               <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-semibold ${isSelected ? 'bg-emerald-600 text-white' : 'bg-gray-800 text-emerald-400'}">
                 ${isSelected ? '✓ เลือกแล้ว' : 'เลือกจอนี้'}
               </span>
@@ -1072,7 +1146,7 @@
 
       if (!storeState.selectedAccId || !storeState.selectedProfId) {
         badge.textContent = 'รอเลือกโปรไฟล์';
-        badge.className = 'text-xs px-2.5 py-1 rounded-full bg-amber-950 text-amber-300 border border-amber-800';
+        badge.className = 'text-xs px-2.5 py-1 rounded-full bg-amber-950 text-amber-300 border border-amber-800 shrink-0';
         textarea.value = 'กรุณาเลือกประเภทอุปกรณ์ ระยะเวลา และโปรไฟล์ที่ว่างทางด้านซ้าย เพื่อแสดงข้อมูลฟอร์มอัตโนมัติ...';
         return;
       }
@@ -1086,7 +1160,7 @@
       const [expY, expM, expD] = expireStr.split('-');
       const formattedExpShort = `${expD}  ${expM}`;
       const daysPadded = String(storeState.days).padStart(2, '0');
-      const tpl = storeState.device === 'tv' ? db.templates.tv : db.templates.mobile;
+      const tpl = (storeState.device === 'tv' ? db.templates.tv : db.templates.mobile) || '';
       const devLabel = storeState.device === 'tv' ? 'TV / Projector' : 'มือถือ / iPad / แท็บเล็ต / คอมพิวเตอร์';
 
       const filled = tpl
@@ -1100,7 +1174,7 @@
 
       textarea.value = filled;
       badge.textContent = 'พร้อมส่งลูกค้า ✓';
-      badge.className = 'text-xs px-2.5 py-1 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700';
+      badge.className = 'text-xs px-2.5 py-1 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700 shrink-0';
     }
 
     function recalcOrderPayment() {
@@ -1110,7 +1184,7 @@
       document.getElementById('sum-paid').textContent = paid;
 
       const diffBox = document.getElementById('sum-diff-box');
-      const diff = paid - price;
+      const diff = Number((paid - price).toFixed(2));
       if (price === 0 && storeState.buyerType === 'customer') {
         diffBox.textContent = 'สถานะยอดเงิน: กรุณากรอกราคาขายลูกค้า';
         diffBox.className = 'font-semibold text-amber-400';
@@ -1165,7 +1239,7 @@
       const paidAmount = Number(document.getElementById('order-paid-amount').value) || 0;
 
       const totalAccCost = Number(acc.buyPrice) + Number(acc.extraCost || 0);
-      const totalAccDays = Math.max(1, Math.floor((new Date(acc.expireDate) - new Date(acc.buyDate)) / (1000 * 60 * 60 * 24)));
+      const totalAccDays = Math.max(1, diffDaysBetweenDates(acc.buyDate, acc.expireDate));
       const costPerProfilePerDay = totalAccCost / 5 / totalAccDays;
       const allocatedCost = Number((costPerProfilePerDay * storeState.days).toFixed(2));
       const profit = Number((paidAmount - allocatedCost).toFixed(2));
@@ -1204,7 +1278,9 @@
 
       document.getElementById('order-customer-name').value = '';
       document.getElementById('order-slip-input').value = '';
-      document.getElementById('order-slip-preview').classList.add('hidden');
+      const previewEl = document.getElementById('order-slip-preview');
+      previewEl.src = '';
+      previewEl.classList.add('hidden');
       currentOrderSlipBase64 = '';
       storeState.selectedAccId = null;
       storeState.selectedProfId = null;
@@ -1213,6 +1289,19 @@
 
     function copyCustomerForm() {
       const textarea = document.getElementById('generated-customer-form');
+      const text = textarea.value;
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('คัดลอกข้อความฟอร์มส่งลูกค้าเรียบร้อย!', 'success');
+        }).catch(() => {
+          fallbackCopyTextarea(textarea);
+        });
+      } else {
+        fallbackCopyTextarea(textarea);
+      }
+    }
+
+    function fallbackCopyTextarea(textarea) {
       textarea.select();
       textarea.setSelectionRange(0, 99999);
       try {
@@ -1227,11 +1316,21 @@
       storeState.selectedAccId = null;
       storeState.selectedProfId = null;
       document.getElementById('order-customer-name').value = '';
+      document.getElementById('order-slip-input').value = '';
+      const previewEl = document.getElementById('order-slip-preview');
+      if (previewEl) {
+        previewEl.src = '';
+        previewEl.classList.add('hidden');
+      }
+      currentOrderSlipBase64 = '';
+
       if (storeState.buyerType === 'customer') {
         storeState.price = 0;
         const customInput = document.getElementById('order-custom-price');
         if (customInput) customInput.value = '';
         document.getElementById('order-paid-amount').value = '';
+      } else {
+        document.getElementById('order-paid-amount').value = storeState.price;
       }
       recalcOrderPayment();
       renderStoreAvailableProfiles();
@@ -1297,11 +1396,13 @@
     function switchAdminTab(tabName) {
       document.querySelectorAll('.admin-panel').forEach(el => el.classList.add('hidden'));
       document.querySelectorAll('.admin-tab').forEach(el => {
-        el.className = 'admin-tab px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-800';
+        el.className = 'admin-tab px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-800 whitespace-nowrap';
       });
 
-      document.getElementById(`panel-${tabName}`).classList.remove('hidden');
-      document.getElementById(`atab-${tabName}`).className = 'admin-tab px-4 py-2.5 rounded-xl text-sm font-medium tab-active';
+      const targetPanel = document.getElementById(`panel-${tabName}`);
+      const targetTab = document.getElementById(`atab-${tabName}`);
+      if (targetPanel) targetPanel.classList.remove('hidden');
+      if (targetTab) targetTab.className = 'admin-tab px-4 py-2.5 rounded-xl text-sm font-medium tab-active whitespace-nowrap';
 
       runExpirationLifecycle();
       if (tabName === 'dashboard') renderDashboardTab();
@@ -1330,7 +1431,7 @@
       db.accounts.forEach(acc => {
         const remAcc = getRemainingDays(acc.expireDate);
         if (acc.status === 'active' && remAcc >= 0 && remAcc <= 3) {
-          expiringSoon.push(`บัญชีแม่ ${acc.email} (เหลือ ${remAcc} วัน - หมดอายุ ${formatDisplayDateTH(acc.expireDate)})`);
+          expiringSoon.push(`บัญชีแม่ ${escapeHTML(acc.email)} (เหลือ ${remAcc} วัน - หมดอายุ ${formatDisplayDateTH(acc.expireDate)})`);
         }
         acc.profiles.forEach(p => {
           totalProfiles++;
@@ -1339,7 +1440,7 @@
             soldProfiles++;
             const remP = getRemainingDays(p.expireDate);
             if (remP >= 0 && remP <= 2) {
-              expiringSoon.push(`โปรไฟล์ ${p.name} (${acc.email}) ของลูกค้า "${p.customer}" เหลือ ${remP} วัน`);
+              expiringSoon.push(`โปรไฟล์ ${escapeHTML(p.name)} (${escapeHTML(acc.email)}) ของลูกค้า "${escapeHTML(p.customer)}" เหลือ ${remP} วัน`);
             }
           } else expProfiles++;
         });
@@ -1359,7 +1460,7 @@
         const paid = Number(s.paid) || 0;
         totalRev += paid;
         if (s.date === todayStr) todayRev += paid;
-        if (s.date.startsWith(currentMonthPrefix)) monthRev += paid;
+        if (s.date && s.date.startsWith(currentMonthPrefix)) monthRev += paid;
       });
 
       let totalMasterCost = 0;
@@ -1393,42 +1494,45 @@
         recentEl.innerHTML = '<div class="text-xs text-gray-500 text-center py-6">ยังไม่มีรายการขาย</div>';
       } else {
         recentEl.innerHTML = db.sales.slice(0, 8).map(s => `
-          <div class="p-3 rounded-xl bg-gray-900/70 border border-gray-800 flex items-center justify-between text-xs">
-            <div>
-              <div class="font-bold text-white">${s.customer} <span class="text-gray-400 font-normal">(${s.profileName})</span></div>
-              <div class="text-gray-400">${s.email} • ${s.days} วัน</div>
+          <div class="p-3 rounded-xl bg-gray-900/70 border border-gray-800 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="font-bold text-white truncate">${escapeHTML(s.customer)} <span class="text-gray-400 font-normal">(${escapeHTML(s.profileName)})</span></div>
+              <div class="text-gray-400 truncate">${escapeHTML(s.email)} • ${s.days} วัน</div>
             </div>
-            <div class="text-right">
+            <div class="text-right shrink-0">
               <div class="font-bold text-emerald-400">+${s.paid} ฿</div>
-              <div class="text-[11px] text-gray-500">${s.date}</div>
+              <div class="text-[11px] text-gray-500">${escapeHTML(s.date)}</div>
             </div>
           </div>
         `).join('');
       }
 
-      const ctx = document.getElementById('financeChart').getContext('2d');
-      if (financeChartInstance) financeChartInstance.destroy();
-      financeChartInstance = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels: ['รายรับสะสมทั้งหมด', 'ต้นทุนบัญชีแม่รวม', 'กำไรสุทธิ'],
-          datasets: [{
-            label: 'จำนวนเงิน (บาท)',
-            data: [totalRev, totalMasterCost, netProfit],
-            backgroundColor: ['#10b981', '#f43f5e', netProfit >= 0 ? '#3b82f6' : '#ef4444'],
-            borderRadius: 10
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            y: { ticks: { color: '#9ca3af' }, grid: { color: 'rgba(255,255,255,0.06)' } },
-            x: { ticks: { color: '#e5e7eb' }, grid: { display: false } }
+      const canvasEl = document.getElementById('financeChart');
+      if (canvasEl && typeof Chart !== 'undefined') {
+        const ctx = canvasEl.getContext('2d');
+        if (financeChartInstance) financeChartInstance.destroy();
+        financeChartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: ['รายรับสะสมทั้งหมด', 'ต้นทุนบัญชีแม่รวม', 'กำไรสุทธิ'],
+            datasets: [{
+              label: 'จำนวนเงิน (บาท)',
+              data: [totalRev, totalMasterCost, netProfit],
+              backgroundColor: ['#10b981', '#f43f5e', netProfit >= 0 ? '#3b82f6' : '#ef4444'],
+              borderRadius: 10
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { ticks: { color: '#9ca3af' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+              x: { ticks: { color: '#e5e7eb' }, grid: { display: false } }
+            }
           }
-        }
-      });
+        });
+      }
     }
 
     // ==================== ADMIN TAB 2: MASTER ACCOUNTS & PROFILES ====================
@@ -1465,21 +1569,21 @@
           const pRem = p.expireDate ? getRemainingDays(p.expireDate) : 0;
           let pBadge = '';
           if (p.status === 'available') pBadge = '<span class="text-emerald-400 font-semibold">ว่าง</span>';
-          else if (p.status === 'sold') pBadge = `<span class="text-blue-400 font-semibold">ขายแล้ว (${p.customer}) • เหลือ ${pRem} วัน</span>`;
+          else if (p.status === 'sold') pBadge = `<span class="text-blue-400 font-semibold">ขายแล้ว (${escapeHTML(p.customer)}) • เหลือ ${pRem} วัน</span>`;
           else pBadge = '<span class="text-red-400 font-semibold">หมดอายุ</span>';
 
           return `
             <div class="p-3 rounded-xl bg-gray-900/90 border border-gray-800 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div class="flex items-center gap-2.5">
-                <span class="px-2 py-0.5 rounded bg-gray-800 font-bold text-white">${p.device === 'tv' ? '📺 TV' : '📱 Mobile'}</span>
+                <span class="px-2 py-0.5 rounded bg-gray-800 font-bold text-white shrink-0">${p.device === 'tv' ? '📺 TV' : '📱 Mobile'}</span>
                 <div>
-                  <div class="font-bold text-white">${p.name} <span class="text-gray-400 font-normal">(PIN: ${p.pin})</span></div>
+                  <div class="font-bold text-white">${escapeHTML(p.name)} <span class="text-gray-400 font-normal">(PIN: ${escapeHTML(p.pin)})</span></div>
                   <div>สถานะ: ${pBadge}</div>
                 </div>
               </div>
               <div class="flex items-center gap-1.5">
-                ${p.status !== 'available' ? `<button onclick="releaseProfileManual('${acc.id}', '${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-900/60 hover:bg-emerald-800 text-emerald-300">คืนจอว่าง</button>` : ''}
-                <button onclick="openProfileModal('${acc.id}', '${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200">แก้ไข / ต่อวัน</button>
+                ${p.status !== 'available' ? `<button type="button" onclick="releaseProfileManual('${escapeHTML(acc.id)}', '${escapeHTML(p.id)}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-900/60 hover:bg-emerald-800 text-emerald-300">คืนจอว่าง</button>` : ''}
+                <button type="button" onclick="openProfileModal('${escapeHTML(acc.id)}', '${escapeHTML(p.id)}')" class="px-2.5 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200">แก้ไข / ต่อวัน</button>
               </div>
             </div>
           `;
@@ -1490,18 +1594,18 @@
             <div class="flex flex-wrap items-start justify-between gap-3 border-b border-gray-800 pb-3">
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
-                  <h3 class="font-bold text-base text-white">${acc.email}</h3>
-                  <code class="text-xs px-2 py-0.5 rounded bg-gray-900 text-amber-300 border border-gray-700">${acc.password}</code>
+                  <h3 class="font-bold text-base text-white break-all">${escapeHTML(acc.email)}</h3>
+                  <code class="text-xs px-2 py-0.5 rounded bg-gray-900 text-amber-300 border border-gray-700">${escapeHTML(acc.password)}</code>
                   ${statusBadge}
                 </div>
                 <div class="text-xs text-gray-400 mt-1">
                   ซื้อเมื่อ: ${formatDisplayDateTH(acc.buyDate)} | หมดอายุ: <span class="text-white">${formatDisplayDateTH(acc.expireDate)}</span> | ต้นทุน: <span class="text-rose-400">${Number(acc.buyPrice) + Number(acc.extraCost || 0)} บาท</span>
-                  ${acc.note ? `| หมายเหตุ: ${acc.note}` : ''}
+                  ${acc.note ? `| หมายเหตุ: ${escapeHTML(acc.note)}` : ''}
                 </div>
               </div>
               <div class="flex items-center gap-2">
-                <button onclick="openMasterAccountModal('${acc.id}')" class="px-3 py-1.5 rounded-xl bg-blue-900/60 hover:bg-blue-800 text-blue-200 text-xs font-medium">แก้ไขบัญชี</button>
-                <button onclick="deleteMasterAccount('${acc.id}')" class="px-3 py-1.5 rounded-xl bg-red-900/60 hover:bg-red-800 text-red-200 text-xs font-medium">ลบบัญชี</button>
+                <button type="button" onclick="openMasterAccountModal('${escapeHTML(acc.id)}')" class="px-3 py-1.5 rounded-xl bg-blue-900/60 hover:bg-blue-800 text-blue-200 text-xs font-medium">แก้ไขบัญชี</button>
+                <button type="button" onclick="deleteMasterAccount('${escapeHTML(acc.id)}')" class="px-3 py-1.5 rounded-xl bg-red-900/60 hover:bg-red-800 text-red-200 text-xs font-medium">ลบบัญชี</button>
               </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -1529,7 +1633,7 @@
         document.getElementById('acc-extra-cost').value = acc.extraCost || 0;
         document.getElementById('acc-buy-date').value = acc.buyDate;
         document.getElementById('acc-expire-date').value = acc.expireDate;
-        document.getElementById('acc-status').value = acc.status;
+        document.getElementById('acc-status').value = acc.status === 'expired' ? 'active' : acc.status;
         document.getElementById('acc-note').value = acc.note || '';
         setupDiv.classList.add('hidden');
       } else {
@@ -1576,6 +1680,11 @@
       const status = document.getElementById('acc-status').value;
       const note = document.getElementById('acc-note').value.trim();
 
+      if (diffDaysBetweenDates(buyDate, expireDate) < 0) {
+        showToast('วันหมดอายุต้องไม่น้อยกว่าวันที่ซื้อบัญชี', 'error');
+        return;
+      }
+
       if (editId) {
         const acc = db.accounts.find(a => a.id === editId);
         if (acc) {
@@ -1585,7 +1694,7 @@
           acc.extraCost = extraCost;
           acc.buyDate = buyDate;
           acc.expireDate = expireDate;
-          acc.status = status;
+          acc.status = getRemainingDays(expireDate) < 0 ? 'expired' : status;
           acc.note = note;
           addLog('EDIT_ACC', `แก้ไขบัญชีแม่ ${email}`);
         }
@@ -1621,13 +1730,14 @@
           extraCost,
           buyDate,
           expireDate,
-          status,
+          status: getRemainingDays(expireDate) < 0 ? 'expired' : status,
           note,
           profiles
         });
         addLog('ADD_ACC', `เพิ่มบัญชีแม่ใหม่ ${email} (ทุน ${buyPrice + extraCost} บาท)`);
       }
 
+      runExpirationLifecycle();
       saveDB();
       closeMasterAccountModal();
       renderAccountsTab();
@@ -1689,7 +1799,7 @@
       prof.status = document.getElementById('prof-status').value;
       prof.customer = document.getElementById('prof-customer').value.trim();
 
-      let expDate = document.getElementById('prof-expire-date').value;
+      let expDate = document.getElementById('prof-expire-date').value || formatDateTH(getThailandNow());
       const addDays = Number(document.getElementById('prof-add-days').value) || 0;
       if (addDays > 0 && expDate) {
         expDate = addDaysToDateStr(expDate, addDays);
@@ -1702,6 +1812,7 @@
         prof.soldDays = 0;
         prof.customer = '';
       } else {
+        if (!prof.startDate) prof.startDate = formatDateTH(getThailandNow());
         prof.expireDate = expDate;
       }
 
@@ -1736,9 +1847,9 @@
       const filtered = db.sales.filter(s => {
         if (filterDate && s.date !== filterDate) return false;
         if (search) {
-          return s.customer.toLowerCase().includes(search) ||
-                 s.email.toLowerCase().includes(search) ||
-                 s.profileName.toLowerCase().includes(search);
+          return (s.customer || '').toLowerCase().includes(search) ||
+                 (s.email || '').toLowerCase().includes(search) ||
+                 (s.profileName || '').toLowerCase().includes(search);
         }
         return true;
       });
@@ -1749,25 +1860,25 @@
       }
 
       tbody.innerHTML = filtered.map(s => {
-        const diff = s.paid - s.price;
+        const diff = Number((Number(s.paid) - Number(s.price)).toFixed(2));
         const diffBadge = diff === 0 ? '' : diff > 0 ? `<span class="text-blue-400 text-xs">(+${diff})</span>` : `<span class="text-red-400 text-xs">(${diff})</span>`;
         return `
           <tr class="hover:bg-gray-900/50">
-            <td class="p-3 text-xs text-gray-300">${s.timestamp}</td>
-            <td class="p-3 font-semibold text-white">${s.customer}</td>
+            <td class="p-3 text-xs text-gray-300 whitespace-nowrap">${escapeHTML(s.timestamp)}</td>
+            <td class="p-3 font-semibold text-white">${escapeHTML(s.customer)}</td>
             <td class="p-3 text-xs">
-              <div class="text-gray-200">${s.profileName}</div>
-              <div class="text-gray-500">${s.email}</div>
+              <div class="text-gray-200">${escapeHTML(s.profileName)}</div>
+              <div class="text-gray-500">${escapeHTML(s.email)}</div>
             </td>
-            <td class="p-3 text-xs">${s.device === 'tv' ? '📺 TV' : '📱 Mobile'} / ${s.days} วัน</td>
-            <td class="p-3 text-gray-300">${s.price} ฿</td>
-            <td class="p-3 font-bold text-emerald-400">${s.paid} ฿ ${diffBadge}</td>
-            <td class="p-3 text-xs text-rose-400">${s.costAllocated} ฿</td>
-            <td class="p-3 font-bold ${s.profit >= 0 ? 'text-emerald-400' : 'text-red-400'}">${s.profit >= 0 ? '+' : ''}${s.profit} ฿</td>
-            <td class="p-3">
+            <td class="p-3 text-xs whitespace-nowrap">${s.device === 'tv' ? '📺 TV' : '📱 Mobile'} / ${s.days} วัน</td>
+            <td class="p-3 text-gray-300 whitespace-nowrap">${s.price} ฿</td>
+            <td class="p-3 font-bold text-emerald-400 whitespace-nowrap">${s.paid} ฿ ${diffBadge}</td>
+            <td class="p-3 text-xs text-rose-400 whitespace-nowrap">${s.costAllocated} ฿</td>
+            <td class="p-3 font-bold whitespace-nowrap ${s.profit >= 0 ? 'text-emerald-400' : 'text-red-400'}">${s.profit >= 0 ? '+' : ''}${s.profit} ฿</td>
+            <td class="p-3 whitespace-nowrap">
               <div class="flex items-center gap-1.5">
-                ${s.slipImage ? `<button onclick="viewSlipImage('${s.id}')" class="px-2.5 py-1 rounded bg-gray-800 hover:bg-gray-700 text-xs text-amber-300">ดูสลิป</button>` : '<span class="text-xs text-gray-600">ไม่มีสลิป</span>'}
-                <button onclick="deleteSaleRecord('${s.id}')" class="px-2.5 py-1 rounded bg-red-950 hover:bg-red-900 text-red-300 border border-red-800/70 text-xs">ลบรายการ</button>
+                ${s.slipImage ? `<button type="button" onclick="viewSlipImage('${escapeHTML(s.id)}')" class="px-2.5 py-1 rounded bg-gray-800 hover:bg-gray-700 text-xs text-amber-300">ดูสลิป</button>` : '<span class="text-xs text-gray-600">ไม่มีสลิป</span>'}
+                <button type="button" onclick="deleteSaleRecord('${escapeHTML(s.id)}')" class="px-2.5 py-1 rounded bg-red-950 hover:bg-red-900 text-red-300 border border-red-800/70 text-xs">ลบรายการ</button>
               </div>
             </td>
           </tr>
@@ -1812,8 +1923,7 @@
     function viewSlipImage(saleId) {
       const sale = db.sales.find(s => s.id === saleId);
       if (!sale || !sale.slipImage) return;
-      document.getElementById('viewer-img').src = sale.slipImage;
-      document.getElementById('modal-image-viewer').classList.remove('hidden');
+      openDirectImagePreview(sale.slipImage);
     }
 
     // ==================== ADMIN TAB 4: COSTS & ROI ====================
@@ -1826,7 +1936,7 @@
 
       tbody.innerHTML = db.accounts.map(acc => {
         const totalCost = Number(acc.buyPrice) + Number(acc.extraCost || 0);
-        const totalDays = Math.max(1, Math.floor((new Date(acc.expireDate) - new Date(acc.buyDate)) / (1000 * 60 * 60 * 24)));
+        const totalDays = Math.max(1, diffDaysBetweenDates(acc.buyDate, acc.expireDate));
         const costPerProfile = (totalCost / 5).toFixed(2);
         const costPerDay = (totalCost / totalDays).toFixed(2);
 
@@ -1837,14 +1947,14 @@
 
         return `
           <tr class="hover:bg-gray-900/50">
-            <td class="p-3 font-semibold text-white">${acc.email}</td>
-            <td class="p-3 text-xs text-gray-400">${acc.buyDate} ถึง ${acc.expireDate} (${totalDays} วัน)</td>
-            <td class="p-3 font-bold text-rose-400">${totalCost} ฿</td>
-            <td class="p-3 text-gray-300">${costPerProfile} ฿ / จอ</td>
-            <td class="p-3 text-gray-300">${costPerDay} ฿ / วัน</td>
-            <td class="p-3 font-bold text-emerald-400">${revCollected} ฿ (${accSales.length} บิล)</td>
-            <td class="p-3 font-bold ${isBreakEven ? 'text-emerald-400' : 'text-amber-400'}">${net >= 0 ? '+' : ''}${net.toFixed(0)} ฿</td>
-            <td class="p-3">
+            <td class="p-3 font-semibold text-white">${escapeHTML(acc.email)}</td>
+            <td class="p-3 text-xs text-gray-400 whitespace-nowrap">${escapeHTML(acc.buyDate)} ถึง ${escapeHTML(acc.expireDate)} (${totalDays} วัน)</td>
+            <td class="p-3 font-bold text-rose-400 whitespace-nowrap">${totalCost} ฿</td>
+            <td class="p-3 text-gray-300 whitespace-nowrap">${costPerProfile} ฿ / จอ</td>
+            <td class="p-3 text-gray-300 whitespace-nowrap">${costPerDay} ฿ / วัน</td>
+            <td class="p-3 font-bold text-emerald-400 whitespace-nowrap">${revCollected} ฿ (${accSales.length} บิล)</td>
+            <td class="p-3 font-bold whitespace-nowrap ${isBreakEven ? 'text-emerald-400' : 'text-amber-400'}">${net >= 0 ? '+' : ''}${net.toFixed(0)} ฿</td>
+            <td class="p-3 whitespace-nowrap">
               ${isBreakEven
                 ? '<span class="px-2.5 py-1 rounded-full text-xs bg-emerald-950 text-emerald-400 border border-emerald-800">✓ คืนทุนแล้ว (กำไร)</span>'
                 : `<span class="px-2.5 py-1 rounded-full text-xs bg-amber-950 text-amber-300 border border-amber-800">ขาดอีก ${Math.abs(net).toFixed(0)} ฿</span>`
@@ -1864,20 +1974,23 @@
         const isCustomer = type.startsWith('customer_');
         container.innerHTML = list.map((r, idx) => `
           <div class="flex items-center gap-2">
-            <input type="number" value="${r.days}" onchange="updateRateItem('${type}', ${idx}, 'days', this.value)" class="w-24 px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white" min="1">
-            <span class="text-xs text-gray-400">วัน =</span>
+            <input type="number" value="${r.days}" onchange="updateRateItem('${type}', ${idx}, 'days', this.value)" class="w-20 sm:w-24 px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white" min="1">
+            <span class="text-xs text-gray-400 shrink-0">วัน =</span>
             ${isCustomer
-              ? `<span class="flex-1 px-3 py-1.5 rounded-lg bg-gray-900/60 border border-gray-800 text-xs text-amber-300">กรอกราคาเองหน้าร้าน</span>`
-              : `<input type="number" value="${r.price}" onchange="updateRateItem('${type}', ${idx}, 'price', this.value)" class="w-28 px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-700 text-xs text-emerald-400 font-bold" min="0"><span class="text-xs text-gray-400">บาท</span>`
+              ? `<span class="flex-1 px-3 py-1.5 rounded-lg bg-gray-900/60 border border-gray-800 text-xs text-amber-300 truncate">กรอกราคาเองหน้าร้าน</span>`
+              : `<input type="number" value="${r.price}" onchange="updateRateItem('${type}', ${idx}, 'price', this.value)" class="w-24 sm:w-28 px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-700 text-xs text-emerald-400 font-bold" min="0"><span class="text-xs text-gray-400 shrink-0">บาท</span>`
             }
-            <button onclick="removeRateRow('${type}', ${idx})" class="px-2.5 py-1.5 rounded-lg bg-red-950 text-red-400 text-xs hover:bg-red-900">ลบ</button>
+            <button type="button" onclick="removeRateRow('${type}', ${idx})" class="px-2.5 py-1.5 rounded-lg bg-red-950 text-red-400 text-xs hover:bg-red-900 shrink-0">ลบ</button>
           </div>
         `).join('');
       });
     }
 
     function updateRateItem(type, idx, field, val) {
-      db.rates[type][idx][field] = Number(val);
+      const num = Number(val);
+      if (field === 'days' && num < 1) return;
+      if (field === 'price' && num < 0) return;
+      db.rates[type][idx][field] = num;
     }
 
     function addRateRow(type) {
@@ -1909,8 +2022,8 @@
     // ==================== ADMIN TAB 6: TEMPLATES & ANNOUNCEMENTS ====================
     function renderTemplatesTab() {
       document.getElementById('admin-announcement-input').value = db.announcement || '';
-      document.getElementById('tpl-mobile').value = db.templates.mobile;
-      document.getElementById('tpl-tv').value = db.templates.tv;
+      document.getElementById('tpl-mobile').value = db.templates.mobile || '';
+      document.getElementById('tpl-tv').value = db.templates.tv || '';
     }
 
     function saveAnnouncement() {
@@ -1946,7 +2059,7 @@
       const list = document.getElementById('system-logs-list');
       const filtered = db.logs
         .map((l, origIdx) => ({ ...l, origIdx }))
-        .filter(l => l.detail.toLowerCase().includes(q) || l.type.toLowerCase().includes(q));
+        .filter(l => (l.detail || '').toLowerCase().includes(q) || (l.type || '').toLowerCase().includes(q));
 
       if (filtered.length === 0) {
         list.innerHTML = '<div class="text-xs text-gray-500 text-center py-6">ไม่มีประวัติการทำงานในระบบ</div>';
@@ -1955,13 +2068,13 @@
 
       list.innerHTML = filtered.map(l => `
         <div class="p-2.5 rounded-xl bg-gray-900/80 border border-gray-800 flex items-center justify-between gap-2 text-xs">
-          <div>
-            <span class="px-2 py-0.5 rounded bg-gray-800 text-amber-300 font-mono mr-2">${l.type}</span>
-            <span class="text-gray-200">${l.detail}</span>
+          <div class="min-w-0">
+            <span class="px-2 py-0.5 rounded bg-gray-800 text-amber-300 font-mono mr-2">${escapeHTML(l.type)}</span>
+            <span class="text-gray-200 break-words">${escapeHTML(l.detail)}</span>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="text-gray-500 whitespace-nowrap">${l.time}</span>
-            <button onclick="deleteSingleLog(${l.origIdx})" class="px-2 py-0.5 rounded bg-red-950 hover:bg-red-900 text-red-300 text-[11px]">ลบ</button>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-gray-500 whitespace-nowrap">${escapeHTML(l.time)}</span>
+            <button type="button" onclick="deleteSingleLog(${l.origIdx})" class="px-2 py-0.5 rounded bg-red-950 hover:bg-red-900 text-red-300 text-[11px]">ลบ</button>
           </div>
         </div>
       `).join('');
@@ -1993,16 +2106,22 @@
     }
 
     function importDatabaseJSON(event) {
-      const file = event.target.files[0];
+      const inputEl = event.target;
+      const file = inputEl.files && inputEl.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = function(e) {
         try {
           const imported = JSON.parse(e.target.result);
           if (imported && Array.isArray(imported.accounts) && imported.rates) {
+            const defaults = createInitialDemoDB();
+            if (!Array.isArray(imported.sales)) imported.sales = [];
+            if (!Array.isArray(imported.logs)) imported.logs = [];
+            if (!imported.templates) imported.templates = defaults.templates;
             db = imported;
             addLog('RESTORE', 'กู้คืนข้อมูลฐานข้อมูลจากไฟล์ JSON สำเร็จ');
             saveDB();
+            applyAnnouncementBanner();
             switchAdminTab('dashboard');
             showToast('กู้คืนฐานข้อมูลเรียบร้อยแล้ว!', 'success');
           } else {
@@ -2010,6 +2129,8 @@
           }
         } catch (err) {
           showToast('ไม่สามารถอ่านไฟล์ JSON ได้', 'error');
+        } finally {
+          inputEl.value = '';
         }
       };
       reader.readAsText(file);
@@ -2018,9 +2139,19 @@
     function resetDemoDatabase() {
       db = createInitialDemoDB();
       saveDB();
+      applyAnnouncementBanner();
       switchAdminTab('dashboard');
       showToast('รีเซ็ตฐานข้อมูลเป็นค่าเริ่มต้นเรียบร้อยแล้ว', 'info');
     }
+
+    // ==================== KEYBOARD ESC MODAL HANDLER ====================
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeMasterAccountModal();
+        closeProfileModal();
+        document.getElementById('modal-image-viewer').classList.add('hidden');
+      }
+    });
 
     // ==================== INITIALIZATION ====================
     window.addEventListener('DOMContentLoaded', () => {
